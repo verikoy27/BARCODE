@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Service Log & SOP Alat Medis - IPS Medis</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <style>
+    @media print {
+      body * { visibility: hidden; }
+      #qr-print-area, #qr-print-area * { visibility: visible; }
+      #qr-print-area {
+        position: fixed;
+        left: 50%;
+        top: 50%;
+        transform: translate(-50%, -50%);
+        border: 2px solid #0f172a;
+        padding: 20px;
+      }
+    }
+  </style>
+</head>
+<body class="bg-slate-100 text-slate-800 min-h-screen antialiased">
+
+  <!-- Top Navbar -->
+  <header class="bg-slate-900 text-white sticky top-0 z-30 shadow-md">
+    <div class="max-w-5xl mx-auto px-4 py-3.5 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="bg-teal-500/20 border border-teal-400/30 p-2 rounded-lg text-teal-300">
+          <i data-lucide="activity" class="w-6 h-6"></i>
+        </div>
+        <div>
+          <p id="header-rs" class="text-xs font-semibold tracking-wider text-teal-300 uppercase">
+            RSUD dr. MOHAMAD SOEWANDHIE
+          </p>
+          <h1 id="header-unit" class="text-sm sm:text-base font-bold leading-tight">
+            INSTALASI PEMELIHARAAN SARANA MEDIS
+          </h1>
+        </div>
+      </div>
+
+      <button
+        id="btn-open-qr"
+        class="inline-flex items-center gap-1.5 bg-teal-600 hover:bg-teal-500 active:bg-teal-700 text-white text-xs sm:text-sm font-medium px-3 py-2 rounded-lg transition shadow-sm"
+      >
+        <i data-lucide="qr-code" class="w-4 h-4"></i>
+        <span>QR Alat</span>
+      </button>
+    </div>
+  </header>
+
+  <main class="max-w-5xl mx-auto px-4 py-6 space-y-6">
+
+    <!-- Loading State -->
+    <div id="loading-state" class="bg-white rounded-2xl p-8 shadow-sm border border-slate-200 text-center space-y-3">
+      <div class="inline-block animate-spin rounded-full h-8 w-8 border-4 border-teal-600 border-t-transparent"></div>
+      <p class="text-sm font-medium text-slate-600">Memuat data alat dari Spreadsheet...</p>
+    </div>
+
+    <!-- Error State -->
+    <div id="error-state" class="hidden bg-rose-50 border border-rose-200 rounded-2xl p-6 text-rose-800 space-y-2">
+      <div class="flex items-center gap-2 font-bold text-base">
+        <i data-lucide="alert-triangle" class="w-5 h-5 text-rose-600"></i>
+        <span>Gagal Memuat Data Spreadsheet</span>
+      </div>
+      <p id="error-message" class="text-sm leading-relaxed"></p>
+    </div>
+
+    <!-- Main Content Container -->
+    <div id="app-content" class="hidden space-y-6">
+
+      <!-- Kartu Identitas Alat -->
+      <section class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+        <div class="bg-gradient-to-r from-slate-800 to-slate-900 px-5 py-4 text-white flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <span class="text-[11px] font-semibold uppercase tracking-widest text-slate-400">Nama Peralatan Medis</span>
+            <h2 id="alat-nama" class="text-lg sm:text-xl font-bold text-white mt-0.5">-</h2>
+          </div>
+          <span id="kalibrasi-badge" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-slate-700 text-slate-200">
+            Status Kalibrasi
+          </span>
+        </div>
+
+        <div class="p-5 grid grid-cols-2 sm:grid-cols-3 gap-4 text-sm">
+          <div class="bg-slate-50 p-3 rounded-xl border border-slate-100">
+            <span class="text-xs text-slate-500 block">Merk / Brand</span>
+            <strong id="alat-merk" class="text-slate-900 font-semibold text-base">-</strong>
+          </div>
+          <div class="bg-slate-50 p-3 rounded-xl border border-slate-100">
+            <span class="text-xs text-slate-500 block">Model / Tipe</span>
+            <strong id="alat-model" class="text-slate-900 font-semibold text-base">-</strong>
+          </div>
+          <div class="bg-slate-50 p-3 rounded-xl border border-slate-100">
+            <span class="text-xs text-slate-500 block">Tahun Pengadaan</span>
+            <strong id="alat-year" class="text-slate-900 font-semibold text-base">-</strong>
+          </div>
+          <div class="bg-slate-50 p-3 rounded-xl border border-slate-100">
+            <span class="text-xs text-slate-500 block">System ID</span>
+            <strong id="alat-sysid" class="font-mono text-teal-700 font-bold text-base">-</strong>
+          </div>
+          <div class="bg-slate-50 p-3 rounded-xl border border-slate-100 col-span-2 sm:col-span-1">
+            <span class="text-xs text-slate-500 block">No. Register</span>
+            <strong id="alat-noreg" class="font-mono text-slate-800 font-semibold text-xs sm:text-sm break-all">-</strong>
+          </div>
+          <div class="bg-slate-50 p-3 rounded-xl border border-slate-100 col-span-2 sm:col-span-1 flex items-center justify-between gap-2">
+            <div>
+              <span class="text-xs text-slate-500 block">Masa Berlaku Kalibrasi</span>
+              <strong id="alat-kalibrasi" class="text-slate-900 font-semibold text-xs sm:text-sm">-</strong>
+            </div>
+            <a
+              id="btn-view-kalibrasi"
+              href="#"
+              target="_blank"
+              rel="noopener"
+              class="hidden shrink-0 inline-flex items-center gap-1 text-xs font-semibold bg-teal-50 text-teal-700 hover:bg-teal-100 border border-teal-200 px-2.5 py-1.5 rounded-lg"
+            >
+              <i data-lucide="file-check" class="w-3.5 h-3.5"></i>
+              <span>Sertifikat</span>
+            </a>
+          </div>
+        </div>
+      </section>
+
+      <!-- Tab Switcher: Service Log vs SOP -->
+      <div class="flex bg-white p-1.5 rounded-xl shadow-sm border border-slate-200">
+        <button
+          id="tab-log"
+          class="flex-1 py-2.5 px-4 rounded-lg text-sm font-semibold flex items-center justify-center gap-2 transition bg-teal-600 text-white shadow-sm"
+        >
+          <i data-lucide="wrench" class="w-4 h-4"></i>
+          <span>Service Log (<span id="count-log">0</span>)</span>
+        </button>
+        <button
+          id="tab-sop"
+          class="flex-1 py-2.5 px-4 rounded-lg text-sm font-semibold flex items-center justify-center gap-2 transition text-slate-600 hover:bg-slate-50"
+        >
+          <i data-lucide="book-open" class="w-4 h-4"></i>
+          <span>SOP Alat</span>
+        </button>
+      </div>
+
+      <!-- SECTION 1: SERVICE LOG -->
+      <section id="panel-log" class="space-y-4">
+        <!-- Ringkasan Statistik -->
+        <div class="grid grid-cols-3 gap-3">
+          <div class="bg-white p-3.5 rounded-xl border border-slate-200 shadow-sm">
+            <span class="text-xs text-slate-500 block">Pemeliharaan</span>
+            <strong id="stat-pm" class="text-xl font-bold text-blue-600">0</strong>
+          </div>
+          <div class="bg-white p-3.5 rounded-xl border border-slate-200 shadow-sm">
+            <span class="text-xs text-slate-500 block">Perbaikan</span>
+            <strong id="stat-cm" class="text-xl font-bold text-amber-600">0</strong>
+          </div>
+          <div class="bg-white p-3.5 rounded-xl border border-slate-200 shadow-sm">
+            <span class="text-xs text-slate-500 block">Pengecekan</span>
+            <strong id="stat-chk" class="text-xl font-bold text-emerald-600">0</strong>
+          </div>
+        </div>
+
+        <!-- Filter & Pencarian -->
+        <div class="bg-white p-3.5 rounded-xl border border-slate-200 shadow-sm flex flex-col sm:flex-row gap-3">
+          <div class="relative flex-1">
+            <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+            <input
+              id="search-input"
+              type="text"
+              placeholder="Cari problem, tindakan/solusi, atau nama teknisi..."
+              class="w-full pl-9 pr-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-teal-500"
+            />
+          </div>
+          <div class="flex gap-2">
+            <select
+              id="filter-type"
+              class="text-sm border border-slate-200 rounded-lg px-3 py-2 bg-white focus:outline-none focus:ring-2 focus:ring-teal-500"
+            >
+              <option value="ALL">Semua Tipe</option>
+              <option value="Pemeliharaan">Pemeliharaan</option>
+              <option value="Perbaikan">Perbaikan</option>
+              <option value="Pengecekan">Pengecekan</option>
+            </select>
+            <button
+              id="btn-sort"
+              title="Ubah urutan tanggal"
+              class="inline-flex items-center gap-1.5 text-sm border border-slate-200 rounded-lg px-3 py-2 hover:bg-slate-50 text-slate-700 font-medium"
+            >
+              <i data-lucide="arrow-up-down" class="w-4 h-4"></i>
+              <span id="sort-label">Terbaru</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Daftar Timeline Log -->
+        <div id="log-list" class="space-y-3.5"></div>
+      </section>
+
+      <!-- SECTION 2: SOP ALAT -->
+      <section id="panel-sop" class="hidden">
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6">
+          <div class="flex items-center gap-2 pb-4 mb-4 border-b border-slate-100">
+            <i data-lucide="clipboard-list" class="w-5 h-5 text-teal-600"></i>
+            <h3 class="font-bold text-base sm:text-lg text-slate-900">Standar Operasional Prosedur (SOP)</h3>
+          </div>
+          <div id="sop-content" class="space-y-2.5 text-sm leading-relaxed text-slate-700"></div>
+        </div>
+      </section>
+
+    </div>
+  </main>
+
+  <!-- Modal QR Code Alat -->
+  <div id="qr-modal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-sm w-full p-6 shadow-xl space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="font-bold text-slate-900">Label QR Code Alat</h3>
+        <button id="btn-close-qr" class="text-slate-400 hover:text-slate-600">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <div id="qr-print-area" class="bg-white border-2 border-slate-800 rounded-xl p-4 text-center space-y-2">
+        <p class="text-[10px] font-bold uppercase tracking-wider text-slate-500">IPS MEDIS - RSUD dr. M. SOEWANDHIE</p>
+        <div id="qrcode-box" class="flex justify-center py-2"></div>
+        <p id="qr-label-nama" class="text-xs font-bold text-slate-900 leading-snug">-</p>
+        <p id="qr-label-id" class="font-mono text-xs font-bold text-teal-700">-</p>
+        <p id="qr-label-reg" class="font-mono text-[10px] text-slate-500">-</p>
+      </div>
+
+      <p id="qr-url-preview" class="text-[11px] text-slate-500 break-all bg-slate-50 p-2 rounded border border-slate-200"></p>
+
+      <div class="flex gap-2">
+        <button
+          id="btn-print-qr"
+          class="flex-1 bg-slate-900 hover:bg-slate-800 text-white text-sm font-semibold py-2.5 rounded-xl inline-flex items-center justify-center gap-2"
+        >
+          <i data-lucide="printer" class="w-4 h-4"></i>
+          <span>Cetak Stiker QR</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script src="config.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
