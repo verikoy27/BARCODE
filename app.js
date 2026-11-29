@@ -73,7 +73,6 @@ document.addEventListener("DOMContentLoaded", () => {
       sopRows = [];
     }
 
-    // Cari nilai sel tepat di bawah label header (NAMA ALAT, MERK, MODEL, dll.)
     const findBelowLabel = (rows, labelText, maxRow = 12) => {
       const target = labelText.toUpperCase();
       for (let r = 0; r < Math.min(rows.length, maxRow); r++) {
@@ -91,7 +90,6 @@ document.addEventListener("DOMContentLoaded", () => {
       return { row: -1, col: -1, val: "" };
     };
 
-    // Cari judul RS & Unit di bagian atas
     let rsName = "RSUD dr. MOHAMAD SOEWANDHIE";
     let unitName = "INSTALASI PEMELIHARAAN SARANA MEDIS";
     for (let r = 0; r < Math.min(logRows.length, 5); r++) {
@@ -106,7 +104,6 @@ document.addEventListener("DOMContentLoaded", () => {
     let kalAkhir = "";
     if (kalInfo.row !== -1 && logRows[kalInfo.row]) {
       const rowKal = logRows[kalInfo.row];
-      // Cari tanggal akhir kalibrasi di sebelah kanan kolom KALIBRASI (lewati "S/D")
       for (let c = kalInfo.col + 1; c < rowKal.length; c++) {
         const cellVal = String(rowKal[c] || "").trim();
         if (cellVal && cellVal.toUpperCase() !== "S/D") {
@@ -130,7 +127,6 @@ document.addEventListener("DOMContentLoaded", () => {
       kalibrasiUrl: ""
     };
 
-    // Cari baris header tabel ("Date") dan petakan indeks kolomnya secara dinamis
     let headerIdx = logRows.findIndex((r) =>
       (r || []).some((c) => String(c || "").trim().toLowerCase() === "date")
     );
@@ -172,7 +168,6 @@ document.addEventListener("DOMContentLoaded", () => {
       });
     }
 
-    // Ambil isi sheet SOP mulai setelah judul "STANDART OPERATIONAL PROCEDURE"
     const sop = [];
     let sopStart = 5;
     for (let i = 0; i < Math.min(sopRows.length, 10); i++) {
@@ -209,7 +204,6 @@ document.addEventListener("DOMContentLoaded", () => {
         : meta.kalibrasiAkhir || "-";
     document.getElementById("alat-kalibrasi").textContent = kalText;
 
-    // Cek masa berlaku kalibrasi
     const badge = document.getElementById("kalibrasi-badge");
     const expDate = parseIndoDate(meta.kalibrasiAkhir);
     if (expDate) {
@@ -239,15 +233,6 @@ document.addEventListener("DOMContentLoaded", () => {
     const typeFilter = document.getElementById("filter-type").value;
 
     document.getElementById("count-log").textContent = allLogs.length;
-    document.getElementById("stat-pm").textContent = allLogs.filter((l) =>
-      l.type.toLowerCase().includes("pemeliharaan")
-    ).length;
-    document.getElementById("stat-cm").textContent = allLogs.filter((l) =>
-      l.type.toLowerCase().includes("perbaikan")
-    ).length;
-    document.getElementById("stat-chk").textContent = allLogs.filter((l) =>
-      l.type.toLowerCase().includes("pengecekan")
-    ).length;
 
     let filtered = allLogs.filter((item) => {
       const matchType =

@@ -29,7 +29,14 @@
     <div class="max-w-5xl mx-auto px-4 py-3.5 flex items-center justify-between gap-3">
       <div class="flex items-center gap-3">
         <div class="bg-teal-500/20 border border-teal-400/30 p-2 rounded-lg text-teal-300">
-          <i data-lucide="activity" class="w-6 h-6"></i>
+          <!-- Ikon MRI Scanner -->
+          <svg class="w-7 h-7" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-label="Ikon MRI">
+            <rect x="9" y="4" width="18" height="20" rx="5" />
+            <circle cx="18" cy="13" r="5" />
+            <path d="M3 16h15" />
+            <path d="M4 19h11" />
+            <path d="M11 24v4h14v-4" />
+          </svg>
         </div>
         <div>
           <p id="header-rs" class="text-xs font-semibold tracking-wider text-teal-300 uppercase">
@@ -143,22 +150,6 @@
 
       <!-- SECTION 1: SERVICE LOG -->
       <section id="panel-log" class="space-y-4">
-        <!-- Ringkasan Statistik -->
-        <div class="grid grid-cols-3 gap-3">
-          <div class="bg-white p-3.5 rounded-xl border border-slate-200 shadow-sm">
-            <span class="text-xs text-slate-500 block">Pemeliharaan</span>
-            <strong id="stat-pm" class="text-xl font-bold text-blue-600">0</strong>
-          </div>
-          <div class="bg-white p-3.5 rounded-xl border border-slate-200 shadow-sm">
-            <span class="text-xs text-slate-500 block">Perbaikan</span>
-            <strong id="stat-cm" class="text-xl font-bold text-amber-600">0</strong>
-          </div>
-          <div class="bg-white p-3.5 rounded-xl border border-slate-200 shadow-sm">
-            <span class="text-xs text-slate-500 block">Pengecekan</span>
-            <strong id="stat-chk" class="text-xl font-bold text-emerald-600">0</strong>
-          </div>
-        </div>
-
         <!-- Filter & Pencarian -->
         <div class="bg-white p-3.5 rounded-xl border border-slate-200 shadow-sm flex flex-col sm:flex-row gap-3">
           <div class="relative flex-1">
