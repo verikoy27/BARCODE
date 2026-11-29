@@ -51,7 +51,7 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   }
 
-  // Fallback langsung dari Google Sheets (tanpa link SR/Kalibrasi jika APPS_SCRIPT_URL kosong)
+  // Fallback langsung dari Google Sheets jika APPS_SCRIPT_URL masih kosong
   async function fetchViaGviz(sheetId) {
     const parseGviz = async (sheetName) => {
       const url = `https://docs.google.com/spreadsheets/d/${sheetId}/gviz/tq?tqx=out:json&headers=0&sheet=${encodeURIComponent(sheetName)}`;
@@ -247,15 +247,15 @@ document.addEventListener("DOMContentLoaded", () => {
           : "bg-amber-50 text-amber-700 border-amber-200";
 
         const srButton = item.srUrl
-          ? `<a href="${escapeHtml(item.srUrl)}" target="_blank" rel="noopener" class="inline-flex items-center gap-1 text-xs font-semibold text-teal-700 bg-teal-50 hover:bg-teal-100 border border-teal-200 px-2.5 py-1 rounded-lg transition">
+          ? `<a href="${escapeHtml(item.srUrl)}" target="_blank" rel="noopener" class="inline-flex items-center gap-1.5 text-xs font-semibold text-white bg-blue-600 hover:bg-blue-700 px-3 py-1.5 rounded-lg shadow-xs transition">
                <i data-lucide="file-text" class="w-3.5 h-3.5"></i> Dokumen SR
              </a>`
           : item.srLabel
-          ? `<span class="text-[11px] font-medium text-slate-400 bg-slate-100 px-2 py-0.5 rounded">SR: ${escapeHtml(item.srLabel)}</span>`
+          ? `<span class="text-[11px] font-medium text-slate-400 bg-slate-100 px-2.5 py-1 rounded-md">SR: ${escapeHtml(item.srLabel)}</span>`
           : "";
 
         return `
-          <article class="bg-white rounded-xl border border-slate-200 shadow-sm p-4 sm:p-5 space-y-3">
+          <article class="bg-white rounded-xl border border-slate-200/90 shadow-sm p-4 sm:p-5 space-y-3 hover:border-blue-200 transition">
             <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-2.5">
               <div class="flex items-center gap-2">
                 <span class="text-xs font-bold text-slate-700 bg-slate-100 px-2.5 py-1 rounded-md">
@@ -271,11 +271,11 @@ document.addEventListener("DOMContentLoaded", () => {
             </div>
 
             <div class="grid sm:grid-cols-12 gap-3 text-sm">
-              <div class="sm:col-span-4 bg-slate-50 p-3 rounded-lg border border-slate-100">
+              <div class="sm:col-span-4 bg-slate-50/90 p-3 rounded-lg border border-slate-100">
                 <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-400 block mb-1">Report Problem / Kegiatan</span>
                 <p class="font-semibold text-slate-900 whitespace-pre-line">${escapeHtml(item.problem)}</p>
               </div>
-              <div class="sm:col-span-8 bg-slate-50/60 p-3 rounded-lg border border-slate-100">
+              <div class="sm:col-span-8 bg-blue-50/30 p-3 rounded-lg border border-blue-100/70">
                 <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-400 block mb-1">Solution / Tindakan</span>
                 <p class="text-slate-700 whitespace-pre-line leading-relaxed">${escapeHtml(item.solution)}</p>
               </div>
@@ -283,7 +283,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
             <div class="flex items-center justify-between pt-1 text-xs text-slate-500">
               <div class="flex items-center gap-1.5">
-                <i data-lucide="user-check" class="w-3.5 h-3.5 text-slate-400"></i>
+                <i data-lucide="user-check" class="w-3.5 h-3.5 text-blue-600"></i>
                 <span>Engineer: <strong class="text-slate-700">${escapeHtml(item.engineer || "-")}</strong></span>
               </div>
               <div>${srButton}</div>
@@ -311,7 +311,7 @@ document.addEventListener("DOMContentLoaded", () => {
           return `<h4 class="font-bold text-base text-slate-900 pt-2">${escapeHtml(line)}</h4>`;
         }
         if (isSection) {
-          return `<h5 class="font-bold text-sm text-teal-800 bg-teal-50 px-3 py-2 rounded-lg mt-3">${escapeHtml(line)}</h5>`;
+          return `<h5 class="font-bold text-sm text-blue-900 bg-blue-50 border-l-4 border-blue-600 px-3 py-2 rounded-r-lg mt-3">${escapeHtml(line)}</h5>`;
         }
         return `<p class="pl-3 border-l-2 border-slate-200 text-slate-700">${escapeHtml(line)}</p>`;
       })
@@ -335,7 +335,7 @@ document.addEventListener("DOMContentLoaded", () => {
       text: targetUrl,
       width: 170,
       height: 170,
-      colorDark: "#0f172a",
+      colorDark: "#0B1E3B",
       colorLight: "#ffffff",
       correctLevel: QRCode.CorrectLevel.M
     });
@@ -355,14 +355,14 @@ document.addEventListener("DOMContentLoaded", () => {
   const panelSop = document.getElementById("panel-sop");
 
   tabLog.addEventListener("click", () => {
-    tabLog.className = "flex-1 py-2.5 px-4 rounded-lg text-sm font-semibold flex items-center justify-center gap-2 transition bg-teal-600 text-white shadow-sm";
+    tabLog.className = "flex-1 py-2.5 px-4 rounded-lg text-sm font-semibold flex items-center justify-center gap-2 transition bg-blue-700 text-white shadow-sm";
     tabSop.className = "flex-1 py-2.5 px-4 rounded-lg text-sm font-semibold flex items-center justify-center gap-2 transition text-slate-600 hover:bg-slate-50";
     panelLog.classList.remove("hidden");
     panelSop.classList.add("hidden");
   });
 
   tabSop.addEventListener("click", () => {
-    tabSop.className = "flex-1 py-2.5 px-4 rounded-lg text-sm font-semibold flex items-center justify-center gap-2 transition bg-teal-600 text-white shadow-sm";
+    tabSop.className = "flex-1 py-2.5 px-4 rounded-lg text-sm font-semibold flex items-center justify-center gap-2 transition bg-blue-700 text-white shadow-sm";
     tabLog.className = "flex-1 py-2.5 px-4 rounded-lg text-sm font-semibold flex items-center justify-center gap-2 transition text-slate-600 hover:bg-slate-50";
     panelSop.classList.remove("hidden");
     panelLog.classList.add("hidden");
@@ -382,7 +382,7 @@ document.addEventListener("DOMContentLoaded", () => {
     const t = type.toLowerCase();
     if (t.includes("pemeliharaan")) return "bg-blue-50 text-blue-700 border-blue-200";
     if (t.includes("perbaikan")) return "bg-amber-50 text-amber-700 border-amber-200";
-    if (t.includes("pengecekan")) return "bg-purple-50 text-purple-700 border-purple-200";
+    if (t.includes("pengecekan")) return "bg-indigo-50 text-indigo-700 border-indigo-200";
     return "bg-slate-100 text-slate-700 border-slate-200";
   }
 
