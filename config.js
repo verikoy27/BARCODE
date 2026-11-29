@@ -7,6 +7,7 @@ const CONFIG = {
 
   // Pemetaan SYSTEM ID -> ID Spreadsheet Google
   ALAT_REGISTRY: {
-    "7982MR0042": "1YR6lBer738FOqRzfXwV5V5pLXY2EX01jhKx3wwwY-H0"
+    "7982MR0042": "1YR6lBer738FOqRzfXwV5V5pLXY2EX01jhKx3wwwY-H0",
+    "7982CT0144": "1fUZdwQiJxxTiuZrU0QX15rXbs7rm3yemaB00UXr4Dvk"
   }
 };

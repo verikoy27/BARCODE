@@ -5,7 +5,6 @@ document.addEventListener("DOMContentLoaded", () => {
   const queryId = params.get("id");
   const querySheet = params.get("sheet");
 
-  // Tentukan Spreadsheet ID dari parameter ?sheet= atau pemetaan ?id= di config.js
   let spreadsheetId = querySheet;
   if (!spreadsheetId) {
     const lookupKey = (queryId || CONFIG.DEFAULT_ID || "").trim();
@@ -26,11 +25,24 @@ document.addEventListener("DOMContentLoaded", () => {
 
   async function loadAllData(sheetId) {
     try {
-      let data;
-      if (CONFIG.APPS_SCRIPT_URL && CONFIG.APPS_SCRIPT_URL.trim() !== "") {
-        const res = await fetch(`${CONFIG.APPS_SCRIPT_URL}?sheetId=${encodeURIComponent(sheetId)}`);
-        data = await res.json();
-        if (data.error) throw new Error(data.error);
+      let data = null;
+      const scriptUrl = (CONFIG.APPS_SCRIPT_URL || "").trim();
+      const isValidScriptUrl =
+        scriptUrl.startsWith("https://script.google.com/") && scriptUrl.endsWith("/exec");
+
+      if (isValidScriptUrl) {
+        try {
+          const res = await fetch(`${scriptUrl}?sheetId=${encodeURIComponent(sheetId)}`);
+          const json = await res.json();
+          if (json.error) throw new Error(json.error);
+          data = json;
+        } catch (scriptErr) {
+          console.warn("Apps Script gagal diakses, beralih ke gviz:", scriptErr);
+          data = await fetchViaGviz(sheetId);
+          showWarningBanner(
+            `Koneksi ke Apps Script gagal (${scriptErr.message}). Pastikan Deploy Web App diset "Who has access: Anyone" dan gunakan URL /exec agar tombol VIEW aktif.`
+          );
+        }
       } else {
         data = await fetchViaGviz(sheetId);
       }
@@ -46,12 +58,11 @@ document.addEventListener("DOMContentLoaded", () => {
       lucide.createIcons();
     } catch (err) {
       showError(
-        `Tidak dapat membaca Spreadsheet. Pastikan akses Spreadsheet diset "Anyone with the link (Viewer)" atau isi APPS_SCRIPT_URL di config.js. Detail: ${err.message}`
+        `Tidak dapat membaca Spreadsheet. Pastikan akses Spreadsheet diset "Anyone with the link (Viewer)" atau periksa APPS_SCRIPT_URL di config.js. Detail: ${err.message}`
       );
     }
   }
 
-  // Fallback langsung dari Google Sheets jika APPS_SCRIPT_URL masih kosong
   async function fetchViaGviz(sheetId) {
     const parseGviz = async (sheetName) => {
       const url = `https://docs.google.com/spreadsheets/d/${sheetId}/gviz/tq?tqx=out:json&headers=0&sheet=${encodeURIComponent(sheetName)}`;
@@ -73,21 +84,36 @@ document.addEventListener("DOMContentLoaded", () => {
       sopRows = [];
     }
 
-    const findBelowLabel = (rows, labelText, maxRow = 12) => {
-      const target = labelText.toUpperCase();
+    const findBelowLabel = (rows, labelText, maxRow = 13) => {
+      const target = labelText.toUpperCase().trim();
       for (let r = 0; r < Math.min(rows.length, maxRow); r++) {
         const row = rows[r] || [];
         for (let c = 0; c < row.length; c++) {
           if (String(row[c] || "").trim().toUpperCase() === target) {
-            const val =
-              rows[r + 1] && rows[r + 1][c] !== undefined
-                ? String(rows[r + 1][c]).trim()
-                : "";
-            return { row: r + 1, col: c, val };
+            for (let nr = r + 1; nr < Math.min(rows.length, r + 4); nr++) {
+              const val = rows[nr] && rows[nr][c] !== undefined ? String(rows[nr][c]).trim() : "";
+              if (val) return { row: nr, col: c, val };
+            }
+            return { row: r + 1, col: c, val: "" };
           }
         }
       }
       return { row: -1, col: -1, val: "" };
+    };
+
+    const findSpanRange = (rows, labelText, maxRow = 13) => {
+      const info = findBelowLabel(rows, labelText, maxRow);
+      if (info.row === -1 || !rows[info.row]) return { start: "", end: "" };
+      const rVals = rows[info.row];
+      let endVal = "";
+      for (let c = info.col + 1; c < rVals.length; c++) {
+        const v = String(rVals[c] || "").trim();
+        if (v && v.toUpperCase() !== "S/D") {
+          endVal = v;
+          break;
+        }
+      }
+      return { start: info.val, end: endVal };
     };
 
     let rsName = "RSUD dr. MOHAMAD SOEWANDHIE";
@@ -100,18 +126,9 @@ document.addEventListener("DOMContentLoaded", () => {
       }
     }
 
-    const kalInfo = findBelowLabel(logRows, "KALIBRASI");
-    let kalAkhir = "";
-    if (kalInfo.row !== -1 && logRows[kalInfo.row]) {
-      const rowKal = logRows[kalInfo.row];
-      for (let c = kalInfo.col + 1; c < rowKal.length; c++) {
-        const cellVal = String(rowKal[c] || "").trim();
-        if (cellVal && cellVal.toUpperCase() !== "S/D") {
-          kalAkhir = cellVal;
-          break;
-        }
-      }
-    }
+    const kal = findSpanRange(logRows, "KALIBRASI");
+    const uji = findSpanRange(logRows, "UJI KESESUAIAN");
+    const bapeten = findSpanRange(logRows, "IZIN BAPETEN");
 
     const meta = {
       rs: rsName,
@@ -119,12 +136,21 @@ document.addEventListener("DOMContentLoaded", () => {
       namaAlat: findBelowLabel(logRows, "NAMA ALAT").val || "-",
       merk: findBelowLabel(logRows, "MERK").val || "-",
       model: findBelowLabel(logRows, "MODEL").val || "-",
-      year: findBelowLabel(logRows, "YEAR").val || "-",
+      year: findBelowLabel(logRows, "YEAR").val || "",
       systemId: findBelowLabel(logRows, "SYSTEM ID").val || "-",
-      noRegister: findBelowLabel(logRows, "NO REGISTER").val || "-",
-      kalibrasiMulai: kalInfo.val || "",
-      kalibrasiAkhir: kalAkhir || "",
-      kalibrasiUrl: ""
+      noRegister: findBelowLabel(logRows, "NO REGISTER").val || "",
+      kalibrasiMulai: kal.start || "",
+      kalibrasiAkhir: kal.end || "",
+      kalibrasiUrl: "",
+      ujiMulai: uji.start || "",
+      ujiAkhir: uji.end || "",
+      ujiUrl: "",
+      bapetenMulai: bapeten.start || "",
+      bapetenAkhir: bapeten.end || "",
+      bapetenUrl: "",
+      insertTube: findBelowLabel(logRows, "INSERT TUBE").val || "",
+      insertTubeModel: findBelowLabel(logRows, "INSERT TUBE MODEL").val || "",
+      insertTubeSn: findBelowLabel(logRows, "SERIAL NUMBER INSERT TUBE").val || ""
     };
 
     let headerIdx = logRows.findIndex((r) =>
@@ -193,23 +219,71 @@ document.addEventListener("DOMContentLoaded", () => {
     document.getElementById("alat-nama").textContent = meta.namaAlat;
     document.getElementById("alat-merk").textContent = meta.merk;
     document.getElementById("alat-model").textContent = meta.model;
-    document.getElementById("alat-year").textContent = meta.year;
     document.getElementById("alat-sysid").textContent = meta.systemId;
-    document.getElementById("alat-noreg").textContent = meta.noRegister;
     document.title = `${meta.systemId} - ${meta.namaAlat}`;
+
+    toggleField("box-year", "alat-year", meta.year);
+    toggleField("box-noreg", "alat-noreg", meta.noRegister);
 
     const kalText =
       meta.kalibrasiMulai && meta.kalibrasiAkhir
         ? `${meta.kalibrasiMulai} s/d ${meta.kalibrasiAkhir}`
-        : meta.kalibrasiAkhir || "-";
+        : meta.kalibrasiMulai || meta.kalibrasiAkhir || "-";
     document.getElementById("alat-kalibrasi").textContent = kalText;
+    toggleLink("btn-view-kalibrasi", meta.kalibrasiUrl);
 
-    const btnKal = document.getElementById("btn-view-kalibrasi");
-    if (meta.kalibrasiUrl) {
-      btnKal.href = meta.kalibrasiUrl;
-      btnKal.classList.remove("hidden");
+    const ujiText =
+      meta.ujiMulai && meta.ujiAkhir
+        ? `${meta.ujiMulai} s/d ${meta.ujiAkhir}`
+        : meta.ujiMulai || meta.ujiAkhir || "";
+    toggleDocBox("box-uji", "alat-uji", ujiText, "btn-view-uji", meta.ujiUrl);
+
+    const bapetenText =
+      meta.bapetenMulai && meta.bapetenAkhir
+        ? `${meta.bapetenMulai} s/d ${meta.bapetenAkhir}`
+        : meta.bapetenMulai || meta.bapetenAkhir || "";
+    toggleDocBox("box-bapeten", "alat-bapeten", bapetenText, "btn-view-bapeten", meta.bapetenUrl);
+
+    const hasTube = meta.insertTube || meta.insertTubeModel || meta.insertTubeSn;
+    const boxTube = document.getElementById("box-tube");
+    if (hasTube) {
+      boxTube.classList.remove("hidden");
+      document.getElementById("tube-merk").textContent = meta.insertTube || "-";
+      document.getElementById("tube-model").textContent = meta.insertTubeModel || "-";
+      document.getElementById("tube-sn").textContent = meta.insertTubeSn || "-";
     } else {
-      btnKal.classList.add("hidden");
+      boxTube.classList.add("hidden");
+    }
+  }
+
+  function toggleField(boxId, textId, value) {
+    const box = document.getElementById(boxId);
+    if (value && String(value).trim() !== "") {
+      box.classList.remove("hidden");
+      document.getElementById(textId).textContent = value;
+    } else {
+      box.classList.add("hidden");
+    }
+  }
+
+  function toggleLink(btnId, url) {
+    const btn = document.getElementById(btnId);
+    if (url && String(url).trim() !== "") {
+      btn.href = url;
+      btn.classList.remove("hidden");
+    } else {
+      btn.classList.add("hidden");
+    }
+  }
+
+  function toggleDocBox(boxId, textId, textVal, btnId, url) {
+    const box = document.getElementById(boxId);
+    if (textVal && String(textVal).trim() !== "") {
+      box.classList.remove("hidden");
+      document.getElementById(textId).textContent = textVal;
+      toggleLink(btnId, url);
+    } else {
+      box.classList.add("hidden");
     }
   }
 
@@ -326,7 +400,11 @@ document.addEventListener("DOMContentLoaded", () => {
 
     document.getElementById("qr-label-nama").textContent = `${meta.namaAlat} (${meta.merk} ${meta.model})`;
     document.getElementById("qr-label-id").textContent = `SYSTEM ID: ${meta.systemId}`;
-    document.getElementById("qr-label-reg").textContent = `NO. REG: ${meta.noRegister}`;
+    document.getElementById("qr-label-reg").textContent = meta.noRegister
+      ? `NO. REG: ${meta.noRegister}`
+      : meta.insertTubeSn
+      ? `SN TUBE: ${meta.insertTubeSn}`
+      : "";
     document.getElementById("qr-url-preview").textContent = targetUrl;
 
     const qrBox = document.getElementById("qrcode-box");
@@ -380,6 +458,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
   function getTypeBadgeClass(type) {
     const t = type.toLowerCase();
+    if (t.includes("install")) return "bg-sky-50 text-sky-700 border-sky-200";
     if (t.includes("pemeliharaan")) return "bg-blue-50 text-blue-700 border-blue-200";
     if (t.includes("perbaikan")) return "bg-amber-50 text-amber-700 border-amber-200";
     if (t.includes("pengecekan")) return "bg-indigo-50 text-indigo-700 border-indigo-200";
@@ -390,6 +469,14 @@ document.addEventListener("DOMContentLoaded", () => {
     const div = document.createElement("div");
     div.textContent = text || "";
     return div.innerHTML;
+  }
+
+  function showWarningBanner(msg) {
+    const container = document.getElementById("app-content");
+    const banner = document.createElement("div");
+    banner.className = "bg-amber-50 border border-amber-200 text-amber-800 text-xs rounded-xl p-3.5";
+    banner.textContent = msg;
+    container.prepend(banner);
   }
 
   function showError(msg) {
