@@ -69,6 +69,7 @@ document.addEventListener("DOMContentLoaded", () => {
       const res = await fetch(url);
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const text = await res.text();
+      if (text.includes('"status":"error"')) throw new Error(`Sheet ${sheetName} tidak ditemukan`);
       const jsonStr = text.substring(text.indexOf("{"), text.lastIndexOf("}") + 1);
       const parsed = JSON.parse(jsonStr);
       return parsed.table.rows.map((r) =>
@@ -76,7 +77,15 @@ document.addEventListener("DOMContentLoaded", () => {
       );
     };
 
-    const logRows = await parseGviz("Maintenance Log");
+    let logRows = null;
+    for (const candidate of ["Maintenance Log", "SERVICE LOG"]) {
+      try {
+        logRows = await parseGviz(candidate);
+        if (logRows && logRows.length > 0) break;
+      } catch (_) {}
+    }
+    if (!logRows) throw new Error("Tab 'Maintenance Log' atau 'SERVICE LOG' tidak ditemukan.");
+
     let sopRows = [];
     try {
       sopRows = await parseGviz("SOP");
@@ -84,21 +93,26 @@ document.addEventListener("DOMContentLoaded", () => {
       sopRows = [];
     }
 
-    const findBelowLabel = (rows, labelText, maxRow = 13) => {
-      const target = labelText.toUpperCase().trim();
+    const cleanVal = (v) => (v === "-" || v === "—" ? "" : v);
+
+    const findBelowLabel = (rows, labelNames, maxRow = 13) => {
+      const targets = (Array.isArray(labelNames) ? labelNames : [labelNames]).map((s) =>
+        s.toUpperCase().trim()
+      );
       for (let r = 0; r < Math.min(rows.length, maxRow); r++) {
         const row = rows[r] || [];
         for (let c = 0; c < row.length; c++) {
-          if (String(row[c] || "").trim().toUpperCase() === target) {
+          const cellText = String(row[c] || "").trim().toUpperCase();
+          if (targets.includes(cellText)) {
             for (let nr = r + 1; nr < Math.min(rows.length, r + 4); nr++) {
               const val = rows[nr] && rows[nr][c] !== undefined ? String(rows[nr][c]).trim() : "";
-              if (val) return { row: nr, col: c, val };
+              if (val) return { labelRow: r, row: nr, col: c, val };
             }
-            return { row: r + 1, col: c, val: "" };
+            return { labelRow: r, row: r + 1, col: c, val: "" };
           }
         }
       }
-      return { row: -1, col: -1, val: "" };
+      return { labelRow: -1, row: -1, col: -1, val: "" };
     };
 
     const findSpanRange = (rows, labelText, maxRow = 13) => {
@@ -108,12 +122,20 @@ document.addEventListener("DOMContentLoaded", () => {
       let endVal = "";
       for (let c = info.col + 1; c < rVals.length; c++) {
         const v = String(rVals[c] || "").trim();
-        if (v && v.toUpperCase() !== "S/D") {
-          endVal = v;
+        if (!v) continue;
+        if (v.toUpperCase() === "S/D") {
+          for (let k = c + 1; k < rVals.length; k++) {
+            const afterSd = String(rVals[k] || "").trim();
+            if (afterSd) {
+              endVal = afterSd;
+              break;
+            }
+          }
           break;
         }
+        break;
       }
-      return { start: info.val, end: endVal };
+      return { start: cleanVal(info.val), end: cleanVal(endVal) };
     };
 
     let rsName = "RSUD dr. MOHAMAD SOEWANDHIE";
@@ -133,12 +155,13 @@ document.addEventListener("DOMContentLoaded", () => {
     const meta = {
       rs: rsName,
       unit: unitName,
-      namaAlat: findBelowLabel(logRows, "NAMA ALAT").val || "-",
-      merk: findBelowLabel(logRows, "MERK").val || "-",
-      model: findBelowLabel(logRows, "MODEL").val || "-",
-      year: findBelowLabel(logRows, "YEAR").val || "",
-      systemId: findBelowLabel(logRows, "SYSTEM ID").val || "-",
-      noRegister: findBelowLabel(logRows, "NO REGISTER").val || "",
+      namaAlat: cleanVal(findBelowLabel(logRows, "NAMA ALAT").val) || "-",
+      merk: cleanVal(findBelowLabel(logRows, "MERK").val) || "-",
+      model: cleanVal(findBelowLabel(logRows, ["MODEL", "TYPE"]).val) || "-",
+      year: cleanVal(findBelowLabel(logRows, "YEAR").val) || "",
+      systemId: cleanVal(findBelowLabel(logRows, ["SYSTEM ID", "SERIAL NUMBER"]).val) || "-",
+      noRegister: cleanVal(findBelowLabel(logRows, "NO REGISTER").val) || "",
+      ruangan: cleanVal(findBelowLabel(logRows, "RUANGAN").val) || "",
       kalibrasiMulai: kal.start || "",
       kalibrasiAkhir: kal.end || "",
       kalibrasiUrl: "",
@@ -148,34 +171,42 @@ document.addEventListener("DOMContentLoaded", () => {
       bapetenMulai: bapeten.start || "",
       bapetenAkhir: bapeten.end || "",
       bapetenUrl: "",
-      insertTube: findBelowLabel(logRows, "INSERT TUBE").val || "",
-      insertTubeModel: findBelowLabel(logRows, "INSERT TUBE MODEL").val || "",
-      insertTubeSn: findBelowLabel(logRows, "SERIAL NUMBER INSERT TUBE").val || ""
+      insertTube: cleanVal(findBelowLabel(logRows, "INSERT TUBE").val) || "",
+      insertTubeModel: cleanVal(findBelowLabel(logRows, "INSERT TUBE MODEL").val) || "",
+      insertTubeSn: cleanVal(findBelowLabel(logRows, "SERIAL NUMBER INSERT TUBE").val) || ""
     };
 
     let headerIdx = logRows.findIndex((r) =>
       (r || []).some((c) => String(c || "").trim().toLowerCase() === "date")
     );
-    if (headerIdx === -1) headerIdx = 10;
 
-    const headerRow = logRows[headerIdx] || [];
-    const findCol = (name, fallback) => {
-      const idx = headerRow.findIndex(
-        (c) => String(c || "").trim().toLowerCase() === name.toLowerCase()
+    let dataStartIdx = headerIdx + 1;
+    let colDate = 0, colType = 1, colProblem = 2, colSolution = 3, colStatus = 7, colEngineer = 9, colSr = 10;
+
+    if (headerIdx !== -1) {
+      const headerRow = logRows[headerIdx] || [];
+      const findCol = (name, fallback) => {
+        const idx = headerRow.findIndex(
+          (c) => String(c || "").trim().toLowerCase() === name.toLowerCase()
+        );
+        return idx !== -1 ? idx : fallback;
+      };
+      colDate = findCol("date", 0);
+      colType = findCol("report type", 1);
+      colProblem = findCol("report problem", 2);
+      colSolution = findCol("solution", 3);
+      colStatus = findCol("system status", 7);
+      colEngineer = findCol("engineer", 9);
+      colSr = findCol("sr", 10);
+    } else {
+      dataStartIdx = logRows.findIndex(
+        (r, idx) => idx >= 6 && /^\d{1,2}-[A-Za-z]{3}-\d{4}/.test(String((r || [])[0] || "").trim())
       );
-      return idx !== -1 ? idx : fallback;
-    };
-
-    const colDate = findCol("date", 0);
-    const colType = findCol("report type", 1);
-    const colProblem = findCol("report problem", 2);
-    const colSolution = findCol("solution", 3);
-    const colStatus = findCol("system status", 7);
-    const colEngineer = findCol("engineer", 9);
-    const colSr = findCol("sr", 10);
+      if (dataStartIdx === -1) dataStartIdx = 9;
+    }
 
     const logs = [];
-    for (let i = headerIdx + 1; i < logRows.length; i++) {
+    for (let i = dataStartIdx; i < logRows.length; i++) {
       const r = logRows[i] || [];
       const dateStr = String(r[colDate] || "").trim();
       const problem = String(r[colProblem] || "").trim();
@@ -222,15 +253,22 @@ document.addEventListener("DOMContentLoaded", () => {
     document.getElementById("alat-sysid").textContent = meta.systemId;
     document.title = `${meta.systemId} - ${meta.namaAlat}`;
 
+    const badgeRuangan = document.getElementById("badge-ruangan");
+    if (meta.ruangan) {
+      badgeRuangan.classList.remove("hidden");
+      document.getElementById("alat-ruangan").textContent = meta.ruangan;
+    } else {
+      badgeRuangan.classList.add("hidden");
+    }
+
     toggleField("box-year", "alat-year", meta.year);
     toggleField("box-noreg", "alat-noreg", meta.noRegister);
 
     const kalText =
       meta.kalibrasiMulai && meta.kalibrasiAkhir
         ? `${meta.kalibrasiMulai} s/d ${meta.kalibrasiAkhir}`
-        : meta.kalibrasiMulai || meta.kalibrasiAkhir || "-";
-    document.getElementById("alat-kalibrasi").textContent = kalText;
-    toggleLink("btn-view-kalibrasi", meta.kalibrasiUrl);
+        : meta.kalibrasiMulai || meta.kalibrasiAkhir || "";
+    toggleDocBox("box-kalibrasi", "alat-kalibrasi", kalText, "btn-view-kalibrasi", meta.kalibrasiUrl);
 
     const ujiText =
       meta.ujiMulai && meta.ujiAkhir
@@ -294,8 +332,13 @@ document.addEventListener("DOMContentLoaded", () => {
     document.getElementById("count-log").textContent = allLogs.length;
 
     let filtered = allLogs.filter((item) => {
-      const matchType =
-        typeFilter === "ALL" || item.type.toLowerCase() === typeFilter.toLowerCase();
+      const t = item.type.toLowerCase();
+      let matchType = typeFilter === "ALL";
+      if (!matchType) {
+        if (typeFilter === "Install") matchType = t.includes("instal");
+        else if (typeFilter === "Kalibrasi") matchType = t.includes("kalibrasi") || t.includes("ukes") || t.includes("kesesuaian");
+        else matchType = t.includes(typeFilter.toLowerCase());
+      }
       const matchSearch =
         !keyword ||
         item.problem.toLowerCase().includes(keyword) ||
@@ -316,7 +359,11 @@ document.addEventListener("DOMContentLoaded", () => {
     container.innerHTML = ordered
       .map((item) => {
         const typeColor = getTypeBadgeClass(item.type);
-        const statusColor = item.status.toLowerCase().includes("ready")
+        const sLower = item.status.toLowerCase();
+        const isGoodStatus =
+          (sLower.includes("ready") && !sLower.includes("not ready")) ||
+          sLower.includes("laik pakai");
+        const statusColor = isGoodStatus
           ? "bg-emerald-50 text-emerald-700 border-emerald-200"
           : "bg-amber-50 text-amber-700 border-amber-200";
 
@@ -324,7 +371,7 @@ document.addEventListener("DOMContentLoaded", () => {
           ? `<a href="${escapeHtml(item.srUrl)}" target="_blank" rel="noopener" class="inline-flex items-center gap-1.5 text-xs font-semibold text-white bg-blue-600 hover:bg-blue-700 px-3 py-1.5 rounded-lg shadow-xs transition">
                <i data-lucide="file-text" class="w-3.5 h-3.5"></i> Dokumen SR
              </a>`
-          : item.srLabel
+          : item.srLabel && item.srLabel !== "-"
           ? `<span class="text-[11px] font-medium text-slate-400 bg-slate-100 px-2.5 py-1 rounded-md">SR: ${escapeHtml(item.srLabel)}</span>`
           : "";
 
@@ -399,9 +446,11 @@ document.addEventListener("DOMContentLoaded", () => {
       : `${baseUrl}?id=${encodeURIComponent(queryId || meta.systemId)}`;
 
     document.getElementById("qr-label-nama").textContent = `${meta.namaAlat} (${meta.merk} ${meta.model})`;
-    document.getElementById("qr-label-id").textContent = `SYSTEM ID: ${meta.systemId}`;
+    document.getElementById("qr-label-id").textContent = `ID / SN: ${meta.systemId}`;
     document.getElementById("qr-label-reg").textContent = meta.noRegister
       ? `NO. REG: ${meta.noRegister}`
+      : meta.ruangan
+      ? `RUANGAN: ${meta.ruangan}`
       : meta.insertTubeSn
       ? `SN TUBE: ${meta.insertTubeSn}`
       : "";
@@ -458,10 +507,13 @@ document.addEventListener("DOMContentLoaded", () => {
 
   function getTypeBadgeClass(type) {
     const t = type.toLowerCase();
-    if (t.includes("install")) return "bg-sky-50 text-sky-700 border-sky-200";
+    if (t.includes("instal")) return "bg-sky-50 text-sky-700 border-sky-200";
     if (t.includes("pemeliharaan")) return "bg-blue-50 text-blue-700 border-blue-200";
     if (t.includes("perbaikan")) return "bg-amber-50 text-amber-700 border-amber-200";
     if (t.includes("pengecekan")) return "bg-indigo-50 text-indigo-700 border-indigo-200";
+    if (t.includes("kalibrasi") || t.includes("ukes") || t.includes("kesesuaian")) {
+      return "bg-teal-50 text-teal-700 border-teal-200";
+    }
     return "bg-slate-100 text-slate-700 border-slate-200";
   }
 

@@ -5,9 +5,22 @@ const CONFIG = {
   // ID alat default jika web dibuka tanpa parameter ?id=... atau ?sheet=...
   DEFAULT_ID: "7982MR0042",
 
-  // Pemetaan SYSTEM ID -> ID Spreadsheet Google
+  // Pemetaan SYSTEM ID / SERIAL NUMBER -> ID Spreadsheet Google
   ALAT_REGISTRY: {
     "7982MR0042": "1YR6lBer738FOqRzfXwV5V5pLXY2EX01jhKx3wwwY-H0",
-    "7982CT0144": "1fUZdwQiJxxTiuZrU0QX15rXbs7rm3yemaB00UXr4Dvk"
+    "7982CT0144": "1fUZdwQiJxxTiuZrU0QX15rXbs7rm3yemaB00UXr4Dvk",
+    "US725D0603": "1DV3lXoYdXS__3KJbIhFl6bHyQU5rFjHUtODd6VJ-W8A",
+    "LS70001383": "19646hnalFtOu-k2AlY_N0Zk-HxOzWyVNW1NcFYVRf6k",
+    "21090252": "1fZQW_gKD6SO_U_x_75yxo4DM9T-jaZRh473iPxThhzI",
+    "133-21-162-423": "19ZLsdI5bWnwPF2TZg4GSIrjx97yl3SXTFBmWliVT54A",
+    "133-21-170-431": "1fIx3q6xmhQvhmPVrg6i7Stl7mQ5GlloSlwvPKqz3a90",
+    "393-11-085-1530": "1IBv4acRiGyIiQdCdD3x47YuE8ACEi8xe1FgR3s1RLLc",
+    "W2E11X2605": "1Cb42KnlyP8xlMiRlcDcoqcq09Jxpo6yxaHYG5Nl6jho",
+    "ID190294": "1Wa1vLmbJtmKV8KxrhMNlUOjk8lFnMar4kvzTvtKC0yE",
+    "100001310": "1wz4b7Vvyrv1oO_kewO4ESLhyYouv9dD_IRTRSqJ-DqY",
+    "LDIM415": "1Ml4gDTKARaCQ9TdANqG-G6Pl7IDIYGO4wVkMpyxQcRY",
+    "46912847": "1HbNO41cg-dTeSbW_Sj1bznGZsmjV3FJYwnIDDlKqh9k",
+    "7982XR0849": "14ZRGbxocWwu0aySGDA_K5BZ1gy1Yto_BodcwxsdqxyY",
+    "6772078": "1UdzHG3DNCzOQOVXUKc118lwrivPx4xI3L4nD_1w82uE"
   }
 };
