@@ -51,7 +51,7 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   }
 
-  // Ambil data langsung dari Google Sheets dengan headers=0 agar baris tidak bergeser
+  // Fallback langsung dari Google Sheets (tanpa link SR/Kalibrasi jika APPS_SCRIPT_URL kosong)
   async function fetchViaGviz(sheetId) {
     const parseGviz = async (sheetName) => {
       const url = `https://docs.google.com/spreadsheets/d/${sheetId}/gviz/tq?tqx=out:json&headers=0&sheet=${encodeURIComponent(sheetName)}`;
@@ -204,27 +204,12 @@ document.addEventListener("DOMContentLoaded", () => {
         : meta.kalibrasiAkhir || "-";
     document.getElementById("alat-kalibrasi").textContent = kalText;
 
-    const badge = document.getElementById("kalibrasi-badge");
-    const expDate = parseIndoDate(meta.kalibrasiAkhir);
-    if (expDate) {
-      const now = new Date();
-      const diffDays = Math.ceil((expDate - now) / (1000 * 60 * 60 * 24));
-      if (diffDays < 0) {
-        badge.className = "inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-rose-500/20 text-rose-200 border border-rose-400/30";
-        badge.textContent = `Kalibrasi Kedaluwarsa (${Math.abs(diffDays)} hari lalu)`;
-      } else if (diffDays <= 60) {
-        badge.className = "inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-amber-500/20 text-amber-200 border border-amber-400/30";
-        badge.textContent = `Kalibrasi Segera Habis (${diffDays} hari lagi)`;
-      } else {
-        badge.className = "inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-emerald-500/20 text-emerald-200 border border-emerald-400/30";
-        badge.textContent = "Laik Pakai / Terkalibrasi";
-      }
-    }
-
+    const btnKal = document.getElementById("btn-view-kalibrasi");
     if (meta.kalibrasiUrl) {
-      const btnKal = document.getElementById("btn-view-kalibrasi");
       btnKal.href = meta.kalibrasiUrl;
       btnKal.classList.remove("hidden");
+    } else {
+      btnKal.classList.add("hidden");
     }
   }
 
@@ -262,7 +247,7 @@ document.addEventListener("DOMContentLoaded", () => {
           : "bg-amber-50 text-amber-700 border-amber-200";
 
         const srButton = item.srUrl
-          ? `<a href="${escapeHtml(item.srUrl)}" target="_blank" rel="noopener" class="inline-flex items-center gap-1 text-xs font-semibold text-teal-700 bg-teal-50 hover:bg-teal-100 border border-teal-200 px-2.5 py-1 rounded-lg">
+          ? `<a href="${escapeHtml(item.srUrl)}" target="_blank" rel="noopener" class="inline-flex items-center gap-1 text-xs font-semibold text-teal-700 bg-teal-50 hover:bg-teal-100 border border-teal-200 px-2.5 py-1 rounded-lg transition">
                <i data-lucide="file-text" class="w-3.5 h-3.5"></i> Dokumen SR
              </a>`
           : item.srLabel
@@ -399,21 +384,6 @@ document.addEventListener("DOMContentLoaded", () => {
     if (t.includes("perbaikan")) return "bg-amber-50 text-amber-700 border-amber-200";
     if (t.includes("pengecekan")) return "bg-purple-50 text-purple-700 border-purple-200";
     return "bg-slate-100 text-slate-700 border-slate-200";
-  }
-
-  function parseIndoDate(str) {
-    if (!str) return null;
-    const months = {
-      jan: 0, feb: 1, mar: 2, apr: 3, mei: 4, may: 4, jun: 5,
-      jul: 6, agu: 7, aug: 7, sep: 8, okt: 9, oct: 9, nov: 10, des: 11, dec: 11
-    };
-    const parts = str.split(/[-\/\s]+/);
-    if (parts.length !== 3) return null;
-    const day = parseInt(parts[0], 10);
-    const mon = months[parts[1].toLowerCase().slice(0, 3)];
-    const year = parseInt(parts[2], 10);
-    if (isNaN(day) || mon === undefined || isNaN(year)) return null;
-    return new Date(year, mon, day);
   }
 
   function escapeHtml(text) {
