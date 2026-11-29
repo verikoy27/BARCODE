@@ -51,10 +51,10 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   }
 
-  // Fallback langsung membaca Google Sheets tanpa Apps Script
+  // Ambil data langsung dari Google Sheets dengan headers=0 agar baris tidak bergeser
   async function fetchViaGviz(sheetId) {
     const parseGviz = async (sheetName) => {
-      const url = `https://docs.google.com/spreadsheets/d/${sheetId}/gviz/tq?tqx=out:json&sheet=${encodeURIComponent(sheetName)}`;
+      const url = `https://docs.google.com/spreadsheets/d/${sheetId}/gviz/tq?tqx=out:json&headers=0&sheet=${encodeURIComponent(sheetName)}`;
       const res = await fetch(url);
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const text = await res.text();
@@ -73,50 +73,119 @@ document.addEventListener("DOMContentLoaded", () => {
       sopRows = [];
     }
 
-    // Ekstrak metadata sesuai koordinat template IPS Medis
-    const getCell = (rows, r, c) => (rows[r] && rows[r][c] ? String(rows[r][c]).trim() : "");
+    // Cari nilai sel tepat di bawah label header (NAMA ALAT, MERK, MODEL, dll.)
+    const findBelowLabel = (rows, labelText, maxRow = 12) => {
+      const target = labelText.toUpperCase();
+      for (let r = 0; r < Math.min(rows.length, maxRow); r++) {
+        const row = rows[r] || [];
+        for (let c = 0; c < row.length; c++) {
+          if (String(row[c] || "").trim().toUpperCase() === target) {
+            const val =
+              rows[r + 1] && rows[r + 1][c] !== undefined
+                ? String(rows[r + 1][c]).trim()
+                : "";
+            return { row: r + 1, col: c, val };
+          }
+        }
+      }
+      return { row: -1, col: -1, val: "" };
+    };
+
+    // Cari judul RS & Unit di bagian atas
+    let rsName = "RSUD dr. MOHAMAD SOEWANDHIE";
+    let unitName = "INSTALASI PEMELIHARAAN SARANA MEDIS";
+    for (let r = 0; r < Math.min(logRows.length, 5); r++) {
+      for (const cell of logRows[r] || []) {
+        const txt = String(cell || "").trim();
+        if (/RSUD|RUMAH SAKIT/i.test(txt)) rsName = txt;
+        if (/INSTALASI/i.test(txt)) unitName = txt;
+      }
+    }
+
+    const kalInfo = findBelowLabel(logRows, "KALIBRASI");
+    let kalAkhir = "";
+    if (kalInfo.row !== -1 && logRows[kalInfo.row]) {
+      const rowKal = logRows[kalInfo.row];
+      // Cari tanggal akhir kalibrasi di sebelah kanan kolom KALIBRASI (lewati "S/D")
+      for (let c = kalInfo.col + 1; c < rowKal.length; c++) {
+        const cellVal = String(rowKal[c] || "").trim();
+        if (cellVal && cellVal.toUpperCase() !== "S/D") {
+          kalAkhir = cellVal;
+          break;
+        }
+      }
+    }
 
     const meta = {
-      rs: getCell(logRows, 1, 3) || "RSUD dr. MOHAMAD SOEWANDHIE",
-      unit: getCell(logRows, 2, 3) || "INSTALASI PEMELIHARAAN SARANA MEDIS",
-      namaAlat: getCell(logRows, 5, 2) || "-",
-      merk: getCell(logRows, 5, 5) || "-",
-      model: getCell(logRows, 5, 7) || "-",
-      year: getCell(logRows, 5, 9) || "-",
-      systemId: getCell(logRows, 7, 2) || "-",
-      noRegister: getCell(logRows, 7, 4) || "-",
-      kalibrasiMulai: getCell(logRows, 7, 7) || "",
-      kalibrasiAkhir: getCell(logRows, 7, 9) || "",
+      rs: rsName,
+      unit: unitName,
+      namaAlat: findBelowLabel(logRows, "NAMA ALAT").val || "-",
+      merk: findBelowLabel(logRows, "MERK").val || "-",
+      model: findBelowLabel(logRows, "MODEL").val || "-",
+      year: findBelowLabel(logRows, "YEAR").val || "-",
+      systemId: findBelowLabel(logRows, "SYSTEM ID").val || "-",
+      noRegister: findBelowLabel(logRows, "NO REGISTER").val || "-",
+      kalibrasiMulai: kalInfo.val || "",
+      kalibrasiAkhir: kalAkhir || "",
       kalibrasiUrl: ""
     };
 
-    // Cari baris header tabel ("Date" di kolom A)
-    let headerIdx = logRows.findIndex((r) => String(r[0] || "").trim().toLowerCase() === "date");
+    // Cari baris header tabel ("Date") dan petakan indeks kolomnya secara dinamis
+    let headerIdx = logRows.findIndex((r) =>
+      (r || []).some((c) => String(c || "").trim().toLowerCase() === "date")
+    );
     if (headerIdx === -1) headerIdx = 10;
+
+    const headerRow = logRows[headerIdx] || [];
+    const findCol = (name, fallback) => {
+      const idx = headerRow.findIndex(
+        (c) => String(c || "").trim().toLowerCase() === name.toLowerCase()
+      );
+      return idx !== -1 ? idx : fallback;
+    };
+
+    const colDate = findCol("date", 0);
+    const colType = findCol("report type", 1);
+    const colProblem = findCol("report problem", 2);
+    const colSolution = findCol("solution", 3);
+    const colStatus = findCol("system status", 7);
+    const colEngineer = findCol("engineer", 9);
+    const colSr = findCol("sr", 10);
 
     const logs = [];
     for (let i = headerIdx + 1; i < logRows.length; i++) {
-      const r = logRows[i];
-      const dateStr = String(r[0] || "").trim();
-      const problem = String(r[2] || "").trim();
-      const solution = String(r[3] || "").trim();
+      const r = logRows[i] || [];
+      const dateStr = String(r[colDate] || "").trim();
+      const problem = String(r[colProblem] || "").trim();
+      const solution = String(r[colSolution] || "").trim();
       if (!dateStr && !problem && !solution) continue;
 
       logs.push({
         date: dateStr,
-        type: String(r[1] || "").trim(),
+        type: String(r[colType] || "").trim(),
         problem,
         solution,
-        status: String(r[7] || "").trim(),
-        engineer: String(r[9] || "").trim(),
-        srLabel: String(r[10] || "").trim(),
+        status: String(r[colStatus] || "").trim(),
+        engineer: String(r[colEngineer] || "").trim(),
+        srLabel: String(r[colSr] || "").trim(),
         srUrl: ""
       });
     }
 
+    // Ambil isi sheet SOP mulai setelah judul "STANDART OPERATIONAL PROCEDURE"
     const sop = [];
-    for (let i = 6; i < sopRows.length; i++) {
-      const line = String((sopRows[i] && sopRows[i][2]) || "").trim();
+    let sopStart = 5;
+    for (let i = 0; i < Math.min(sopRows.length, 10); i++) {
+      if ((sopRows[i] || []).some((c) => /OPERATIONAL PROCEDURE/i.test(String(c || "")))) {
+        sopStart = i + 1;
+        break;
+      }
+    }
+    for (let i = sopStart; i < sopRows.length; i++) {
+      const line = (sopRows[i] || [])
+        .map((c) => String(c || "").trim())
+        .filter(Boolean)
+        .join(" ");
       if (line) sop.push(line);
     }
 
@@ -169,7 +238,6 @@ document.addEventListener("DOMContentLoaded", () => {
     const keyword = document.getElementById("search-input").value.toLowerCase();
     const typeFilter = document.getElementById("filter-type").value;
 
-    // Hitung statistik total
     document.getElementById("count-log").textContent = allLogs.length;
     document.getElementById("stat-pm").textContent = allLogs.filter((l) =>
       l.type.toLowerCase().includes("pemeliharaan")
@@ -303,7 +371,6 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   }
 
-  // Event Listeners UI
   document.getElementById("search-input").addEventListener("input", renderLogs);
   document.getElementById("filter-type").addEventListener("change", renderLogs);
   document.getElementById("btn-sort").addEventListener("click", () => {
