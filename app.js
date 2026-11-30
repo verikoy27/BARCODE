@@ -1,6 +1,7 @@
 document.addEventListener("DOMContentLoaded", () => {
   lucide.createIcons();
 
+  const SESSION_KEY = "IPS_MEDIS_SESSION_V1";
   const params = new URLSearchParams(window.location.search);
   const queryId = params.get("id");
   const querySheet = params.get("sheet");
@@ -19,9 +20,50 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   let allLogs = [];
+  let currentMeta = null;
   let sortNewest = true;
 
+  initEngineerDatalist();
+  syncIpsSessionUi();
   loadAllData(spreadsheetId);
+
+  function getIpsSession() {
+    try {
+      const raw = sessionStorage.getItem(SESSION_KEY);
+      if (!raw) return null;
+      const parsed = JSON.parse(raw);
+      const expectedPin = String((CONFIG.IPS_AUTH && CONFIG.IPS_AUTH.PIN) || "");
+      if (parsed && parsed.pin === expectedPin && parsed.engineer) {
+        return parsed;
+      }
+      return null;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  function initEngineerDatalist() {
+    const listEl = document.getElementById("engineer-datalist");
+    const engineers = (CONFIG.IPS_AUTH && CONFIG.IPS_AUTH.ENGINEERS) || [];
+    listEl.innerHTML = engineers.map((name) => `<option value="${escapeHtml(name)}"></option>`).join("");
+  }
+
+  function syncIpsSessionUi() {
+    const session = getIpsSession();
+    const sessionBar = document.getElementById("ips-session-bar");
+    const authLabel = document.getElementById("ips-auth-label");
+    const activeEngineer = document.getElementById("ips-active-engineer");
+
+    if (session) {
+      sessionBar.classList.remove("hidden");
+      activeEngineer.textContent = session.engineer;
+      authLabel.textContent = `IPS: ${session.engineer}`;
+    } else {
+      sessionBar.classList.add("hidden");
+      authLabel.textContent = "Login IPS";
+    }
+    lucide.createIcons();
+  }
 
   async function loadAllData(sheetId) {
     try {
@@ -40,13 +82,14 @@ document.addEventListener("DOMContentLoaded", () => {
           console.warn("Apps Script gagal diakses, beralih ke gviz:", scriptErr);
           data = await fetchViaGviz(sheetId);
           showWarningBanner(
-            `Koneksi ke Apps Script gagal (${scriptErr.message}). Pastikan Deploy Web App diset "Who has access: Anyone" dan gunakan URL /exec agar tombol VIEW aktif.`
+            `Koneksi ke Apps Script gagal (${scriptErr.message}). Pastikan Deploy Web App diset "Who has access: Anyone" dan gunakan URL /exec agar tombol VIEW dan Input Case aktif.`
           );
         }
       } else {
         data = await fetchViaGviz(sheetId);
       }
 
+      currentMeta = data.meta;
       renderHeaderAndMeta(data.meta);
       allLogs = data.logs || [];
       renderLogs();
@@ -468,6 +511,7 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   }
 
+  // Event Filter, Sort & Tabs
   document.getElementById("search-input").addEventListener("input", renderLogs);
   document.getElementById("filter-type").addEventListener("change", renderLogs);
   document.getElementById("btn-sort").addEventListener("click", () => {
@@ -495,6 +539,7 @@ document.addEventListener("DOMContentLoaded", () => {
     panelLog.classList.add("hidden");
   });
 
+  // Event Modal QR
   document.getElementById("btn-open-qr").addEventListener("click", () => {
     document.getElementById("qr-modal").classList.remove("hidden");
   });
@@ -504,6 +549,152 @@ document.addEventListener("DOMContentLoaded", () => {
   document.getElementById("btn-print-qr").addEventListener("click", () => {
     window.print();
   });
+
+  // Event Login IPS
+  const loginModal = document.getElementById("login-modal");
+  const loginForm = document.getElementById("login-form");
+  const loginError = document.getElementById("login-error");
+
+  document.getElementById("btn-ips-auth").addEventListener("click", () => {
+    const existing = getIpsSession();
+    if (existing) {
+      openCaseModal();
+      return;
+    }
+    loginError.classList.add("hidden");
+    document.getElementById("login-pin-input").value = "";
+    loginModal.classList.remove("hidden");
+    lucide.createIcons();
+  });
+
+  document.getElementById("btn-close-login").addEventListener("click", () => {
+    loginModal.classList.add("hidden");
+  });
+
+  loginForm.addEventListener("submit", (e) => {
+    e.preventDefault();
+    const engineer = document.getElementById("login-engineer-input").value.trim().toUpperCase();
+    const pin = document.getElementById("login-pin-input").value.trim();
+    const expectedPin = String((CONFIG.IPS_AUTH && CONFIG.IPS_AUTH.PIN) || "");
+
+    if (!expectedPin || pin !== expectedPin) {
+      loginError.classList.remove("hidden");
+      return;
+    }
+
+    sessionStorage.setItem(SESSION_KEY, JSON.stringify({ engineer, pin }));
+    loginError.classList.add("hidden");
+    loginModal.classList.add("hidden");
+    syncIpsSessionUi();
+    openCaseModal();
+  });
+
+  document.getElementById("btn-logout-ips").addEventListener("click", () => {
+    sessionStorage.removeItem(SESSION_KEY);
+    syncIpsSessionUi();
+  });
+
+  // Event Input Case Baru
+  const caseModal = document.getElementById("case-modal");
+  const caseForm = document.getElementById("case-form");
+  const caseFeedback = document.getElementById("case-feedback");
+
+  document.getElementById("btn-open-case").addEventListener("click", openCaseModal);
+  document.getElementById("btn-close-case").addEventListener("click", () => caseModal.classList.add("hidden"));
+  document.getElementById("btn-cancel-case").addEventListener("click", () => caseModal.classList.add("hidden"));
+
+  function openCaseModal() {
+    const session = getIpsSession();
+    if (!session) {
+      loginModal.classList.remove("hidden");
+      return;
+    }
+
+    caseFeedback.classList.add("hidden");
+    const todayIso = new Date().toISOString().slice(0, 10);
+    document.getElementById("case-date").value = todayIso;
+    document.getElementById("case-engineer").value = session.engineer;
+    document.getElementById("case-alat-info").textContent = currentMeta
+      ? `${currentMeta.namaAlat} (${currentMeta.merk} ${currentMeta.model}) • ${currentMeta.systemId}`
+      : spreadsheetId;
+
+    caseModal.classList.remove("hidden");
+    lucide.createIcons();
+  }
+
+  function formatDisplayDate(isoDateStr) {
+    const months = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"];
+    const parts = String(isoDateStr || "").split("-");
+    if (parts.length === 3) {
+      const day = String(parseInt(parts[2], 10));
+      const mIdx = parseInt(parts[1], 10) - 1;
+      const year = parts[0];
+      if (months[mIdx]) return `${day}-${months[mIdx]}-${year}`;
+    }
+    return isoDateStr;
+  }
+
+  caseForm.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const session = getIpsSession();
+    if (!session) {
+      caseModal.classList.add("hidden");
+      loginModal.classList.remove("hidden");
+      return;
+    }
+
+    const scriptUrl = (CONFIG.APPS_SCRIPT_URL || "").trim();
+    if (!scriptUrl.startsWith("https://script.google.com/") || !scriptUrl.endsWith("/exec")) {
+      showCaseFeedback("URL Apps Script belum terpasang di config.js.", true);
+      return;
+    }
+
+    const submitBtn = document.getElementById("btn-submit-case");
+    submitBtn.disabled = true;
+    submitBtn.innerHTML = `<span>Menyimpan...</span>`;
+    caseFeedback.classList.add("hidden");
+
+    const payload = {
+      action: "addCase",
+      pin: session.pin,
+      sheetId: spreadsheetId,
+      date: formatDisplayDate(document.getElementById("case-date").value),
+      type: document.getElementById("case-type").value.trim(),
+      problem: document.getElementById("case-problem").value.trim(),
+      solution: document.getElementById("case-solution").value.trim(),
+      status: document.getElementById("case-status").value.trim(),
+      engineer: document.getElementById("case-engineer").value.trim(),
+      srUrl: document.getElementById("case-sr-url").value.trim()
+    };
+
+    try {
+      const res = await fetch(scriptUrl, {
+        method: "POST",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify(payload)
+      });
+      const json = await res.json();
+      if (!json.ok) throw new Error(json.error || "Gagal menyimpan data ke Spreadsheet");
+
+      caseForm.reset();
+      caseModal.classList.add("hidden");
+      await loadAllData(spreadsheetId);
+    } catch (err) {
+      showCaseFeedback(`Gagal menyimpan: ${err.message}`, true);
+    } finally {
+      submitBtn.disabled = false;
+      submitBtn.innerHTML = `<i data-lucide="save" class="w-4 h-4"></i><span>Simpan ke Spreadsheet</span>`;
+      lucide.createIcons();
+    }
+  });
+
+  function showCaseFeedback(msg, isError) {
+    caseFeedback.textContent = msg;
+    caseFeedback.className = isError
+      ? "text-xs rounded-lg px-3 py-2 bg-rose-50 text-rose-700 border border-rose-200"
+      : "text-xs rounded-lg px-3 py-2 bg-emerald-50 text-emerald-700 border border-emerald-200";
+    caseFeedback.classList.remove("hidden");
+  }
 
   function getTypeBadgeClass(type) {
     const t = type.toLowerCase();

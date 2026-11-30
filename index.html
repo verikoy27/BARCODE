@@ -26,9 +26,9 @@
 
   <!-- Top Navbar -->
   <header class="bg-[#0B1E3B] text-white sticky top-0 z-30 shadow-md border-b border-blue-900/60">
-    <div class="max-w-5xl mx-auto px-4 py-3.5 flex items-center justify-between gap-3">
-      <div class="flex items-center gap-3">
-        <div class="bg-blue-500/20 border border-blue-400/30 p-2 rounded-xl text-blue-300 shadow-inner">
+    <div class="max-w-5xl mx-auto px-4 py-3.5 flex items-center justify-between gap-2">
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="bg-blue-500/20 border border-blue-400/30 p-2 rounded-xl text-blue-300 shadow-inner shrink-0">
           <svg class="w-7 h-7" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-label="Ikon Modalitas Medis">
             <rect x="9" y="4" width="18" height="20" rx="5" />
             <circle cx="18" cy="13" r="5" />
@@ -37,27 +37,66 @@
             <path d="M11 24v4h14v-4" />
           </svg>
         </div>
-        <div>
-          <p id="header-rs" class="text-[11px] font-semibold tracking-wider text-sky-300 uppercase">
+        <div class="min-w-0">
+          <p id="header-rs" class="text-[11px] font-semibold tracking-wider text-sky-300 uppercase truncate">
             RSUD dr. MOHAMAD SOEWANDHIE
           </p>
-          <h1 id="header-unit" class="text-sm sm:text-base font-bold leading-tight text-white">
+          <h1 id="header-unit" class="text-sm sm:text-base font-bold leading-tight text-white truncate">
             INSTALASI PEMELIHARAAN SARANA MEDIS
           </h1>
         </div>
       </div>
 
-      <button
-        id="btn-open-qr"
-        class="inline-flex items-center gap-1.5 bg-blue-600 hover:bg-blue-500 active:bg-blue-700 text-white text-xs sm:text-sm font-semibold px-3.5 py-2 rounded-xl transition shadow-sm border border-blue-400/20"
-      >
-        <i data-lucide="qr-code" class="w-4 h-4"></i>
-        <span>QR Alat</span>
-      </button>
+      <div class="flex items-center gap-2 shrink-0">
+        <!-- Status / Tombol Login IPS -->
+        <button
+          id="btn-ips-auth"
+          class="inline-flex items-center gap-1.5 bg-slate-800 hover:bg-slate-700 text-sky-200 border border-slate-600/70 text-xs sm:text-sm font-semibold px-3 py-2 rounded-xl transition"
+        >
+          <i data-lucide="lock" class="w-4 h-4"></i>
+          <span id="ips-auth-label">Login IPS</span>
+        </button>
+
+        <button
+          id="btn-open-qr"
+          class="inline-flex items-center gap-1.5 bg-blue-600 hover:bg-blue-500 active:bg-blue-700 text-white text-xs sm:text-sm font-semibold px-3 py-2 rounded-xl transition shadow-sm border border-blue-400/20"
+        >
+          <i data-lucide="qr-code" class="w-4 h-4"></i>
+          <span class="hidden sm:inline">QR Alat</span>
+        </button>
+      </div>
     </div>
   </header>
 
   <main class="max-w-5xl mx-auto px-4 py-6 space-y-6">
+
+    <!-- Banner Aktif Teknisi IPS (Muncul saat sudah login) -->
+    <div id="ips-session-bar" class="hidden bg-emerald-950 text-emerald-100 rounded-2xl px-4 py-3 border border-emerald-700/60 shadow-sm flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-2.5 text-xs sm:text-sm">
+        <span class="inline-flex items-center justify-center w-6 h-6 rounded-full bg-emerald-500/20 text-emerald-300">
+          <i data-lucide="shield-check" class="w-4 h-4"></i>
+        </span>
+        <span>
+          Mode Teknisi IPS aktif: <strong id="ips-active-engineer" class="text-white">-</strong>
+        </span>
+      </div>
+      <div class="flex items-center gap-2">
+        <button
+          id="btn-open-case"
+          class="inline-flex items-center gap-1.5 bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-bold px-3.5 py-2 rounded-xl transition shadow-xs"
+        >
+          <i data-lucide="plus-circle" class="w-4 h-4"></i>
+          <span>Input Case</span>
+        </button>
+        <button
+          id="btn-logout-ips"
+          class="inline-flex items-center gap-1 bg-white/10 hover:bg-white/20 text-white text-xs font-semibold px-3 py-2 rounded-xl transition"
+        >
+          <i data-lucide="log-out" class="w-3.5 h-3.5"></i>
+          <span>Keluar</span>
+        </button>
+      </div>
+    </div>
 
     <!-- Loading State -->
     <div id="loading-state" class="bg-white rounded-2xl p-8 shadow-sm border border-slate-200/80 text-center space-y-3">
@@ -100,7 +139,7 @@
               <strong id="alat-model" class="text-slate-900 font-semibold text-base">-</strong>
             </div>
             <div class="bg-blue-50/50 p-3.5 rounded-xl border border-blue-100 col-span-2 sm:col-span-1">
-              <span id="label-sysid" class="text-xs text-slate-500 block mb-0.5">System ID / Serial Number</span>
+              <span class="text-xs text-slate-500 block mb-0.5">System ID / Serial Number</span>
               <strong id="alat-sysid" class="font-mono text-blue-700 font-bold text-base">-</strong>
             </div>
 
@@ -165,7 +204,7 @@
             </div>
           </div>
 
-          <!-- Info Insert Tube (Muncul otomatis jika ada di Sheet seperti pada CT-SCAN / X-Ray) -->
+          <!-- Info Insert Tube -->
           <div id="box-tube" class="hidden bg-blue-50/40 border border-blue-200/70 rounded-xl p-3.5">
             <span class="text-[11px] font-bold uppercase tracking-wider text-blue-800 block mb-2">Informasi Insert Tube</span>
             <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs sm:text-sm">
@@ -257,6 +296,184 @@
 
     </div>
   </main>
+
+  <!-- Modal Login Teknisi IPS -->
+  <div id="login-modal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-sm w-full p-6 shadow-xl space-y-4">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+        <div class="flex items-center gap-2">
+          <i data-lucide="shield" class="w-5 h-5 text-blue-700"></i>
+          <h3 class="font-bold text-slate-900">Login Teknisi IPS</h3>
+        </div>
+        <button id="btn-close-login" class="text-slate-400 hover:text-slate-600">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <form id="login-form" class="space-y-3.5 text-sm">
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Nama Teknisi IPS</label>
+          <input
+            id="login-engineer-input"
+            list="engineer-datalist"
+            type="text"
+            required
+            placeholder="Pilih atau ketik nama teknisi..."
+            class="w-full px-3 py-2 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-600"
+          />
+          <datalist id="engineer-datalist"></datalist>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">PIN Akses IPS</label>
+          <input
+            id="login-pin-input"
+            type="password"
+            inputmode="numeric"
+            required
+            placeholder="Masukkan PIN khusus IPS"
+            class="w-full px-3 py-2 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-600"
+          />
+        </div>
+
+        <p id="login-error" class="hidden text-xs font-medium text-rose-600 bg-rose-50 border border-rose-200 rounded-lg px-3 py-2">
+          PIN salah. Akses input case hanya untuk teknisi IPS.
+        </p>
+
+        <button
+          type="submit"
+          class="w-full bg-blue-700 hover:bg-blue-800 text-white font-semibold py-2.5 rounded-xl transition shadow-sm"
+        >
+          Masuk Mode IPS
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal Input Case Baru (Khusus IPS) -->
+  <div id="case-modal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
+    <div class="bg-white rounded-2xl max-w-lg w-full p-6 shadow-xl space-y-4 my-auto">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+        <div>
+          <h3 class="font-bold text-slate-900">Input Case / Service Log</h3>
+          <p id="case-alat-info" class="text-xs text-blue-700 font-semibold mt-0.5">-</p>
+        </div>
+        <button id="btn-close-case" class="text-slate-400 hover:text-slate-600">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <form id="case-form" class="space-y-3.5 text-sm">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Tanggal Kejadian</label>
+            <input
+              id="case-date"
+              type="date"
+              required
+              class="w-full px-3 py-2 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-600"
+            />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Report Type</label>
+            <select
+              id="case-type"
+              required
+              class="w-full px-3 py-2 border border-slate-300 rounded-xl bg-white focus:outline-none focus:ring-2 focus:ring-blue-600"
+            >
+              <option value="Perbaikan">Perbaikan</option>
+              <option value="Pengecekan">Pengecekan</option>
+              <option value="Pemeliharaan">Pemeliharaan</option>
+              <option value="Kalibrasi">Kalibrasi</option>
+              <option value="Install">Install</option>
+            </select>
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Report Problem / Kegiatan</label>
+          <textarea
+            id="case-problem"
+            rows="2"
+            required
+            placeholder="Contoh: Error Lack of X-Ray / PM IPS / Ganti lampu kolimator..."
+            class="w-full px-3 py-2 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-600"
+          ></textarea>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Solution / Tindakan Perbaikan</label>
+          <textarea
+            id="case-solution"
+            rows="4"
+            required
+            placeholder="Tuliskan langkah pengecekan, penggantian part, dan hasil uji fungsi..."
+            class="w-full px-3 py-2 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-600"
+          ></textarea>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">System Status</label>
+            <input
+              id="case-status"
+              list="status-datalist"
+              type="text"
+              required
+              value="Unit Ready"
+              class="w-full px-3 py-2 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-600"
+            />
+            <datalist id="status-datalist">
+              <option value="Unit Ready"></option>
+              <option value="Unit Not Ready"></option>
+              <option value="Alat Laik Pakai"></option>
+              <option value="Unit Ready (Monitoring)"></option>
+            </datalist>
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Engineer</label>
+            <input
+              id="case-engineer"
+              type="text"
+              required
+              class="w-full px-3 py-2 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-600"
+            />
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Link Dokumen SR (Opsional)</label>
+          <input
+            id="case-sr-url"
+            type="url"
+            placeholder="https://drive.google.com/..."
+            class="w-full px-3 py-2 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-600"
+          />
+        </div>
+
+        <p id="case-feedback" class="hidden text-xs rounded-lg px-3 py-2"></p>
+
+        <div class="flex gap-2 pt-1">
+          <button
+            type="button"
+            id="btn-cancel-case"
+            class="px-4 py-2.5 rounded-xl border border-slate-300 text-slate-700 font-semibold hover:bg-slate-50 transition"
+          >
+            Batal
+          </button>
+          <button
+            type="submit"
+            id="btn-submit-case"
+            class="flex-1 bg-blue-700 hover:bg-blue-800 text-white font-semibold py-2.5 rounded-xl transition shadow-sm inline-flex items-center justify-center gap-2"
+          >
+            <i data-lucide="save" class="w-4 h-4"></i>
+            <span>Simpan ke Spreadsheet</span>
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
 
   <!-- Modal QR Code Alat -->
   <div id="qr-modal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">

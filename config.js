@@ -2,6 +2,23 @@ const CONFIG = {
   // URL Web App Google Apps Script
   APPS_SCRIPT_URL: "https://script.google.com/macros/s/AKfycbzB6pGHxq8p14iCdWVZ7H-jrLjtqRt5ZMd_VMqqHHzXen-660UhkbYr-nHfIgXdt8l_Pw/exec",
 
+  // Pengaturan akses khusus Teknisi IPS
+  IPS_AUTH: {
+    // Ganti PIN ini sesuai kesepakatan tim IPS
+    PIN: "2026",
+    // Daftar nama teknisi IPS (bisa juga diketik bebas saat login)
+    ENGINEERS: [
+      "VERIKO",
+      "NOPA",
+      "HARY",
+      "ALLADIN",
+      "AVIN",
+      "HARISHA",
+      "FITRI J",
+      "LILIK"
+    ]
+  },
+
   // ID alat default jika web dibuka tanpa parameter ?id=... atau ?sheet=...
   DEFAULT_ID: "7982MR0042",
 
