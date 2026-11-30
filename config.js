@@ -7,6 +7,7 @@ const CONFIG = {
 
   // Pemetaan SYSTEM ID / SERIAL NUMBER -> ID Spreadsheet Google
   ALAT_REGISTRY: {
+    // Batch 1 & 2 (15 Alat)
     "7982MR0042": "1YR6lBer738FOqRzfXwV5V5pLXY2EX01jhKx3wwwY-H0",
     "7982CT0144": "1fUZdwQiJxxTiuZrU0QX15rXbs7rm3yemaB00UXr4Dvk",
     "US725D0603": "1DV3lXoYdXS__3KJbIhFl6bHyQU5rFjHUtODd6VJ-W8A",
@@ -21,6 +22,18 @@ const CONFIG = {
     "LDIM415": "1Ml4gDTKARaCQ9TdANqG-G6Pl7IDIYGO4wVkMpyxQcRY",
     "46912847": "1HbNO41cg-dTeSbW_Sj1bznGZsmjV3FJYwnIDDlKqh9k",
     "7982XR0849": "14ZRGbxocWwu0aySGDA_K5BZ1gy1Yto_BodcwxsdqxyY",
-    "6772078": "1UdzHG3DNCzOQOVXUKc118lwrivPx4xI3L4nD_1w82uE"
+    "6772078": "1UdzHG3DNCzOQOVXUKc118lwrivPx4xI3L4nD_1w82uE",
+
+    // Batch 3 (10 Alat)
+    "16653090": "1RM64KxgpeAFwbhSwfa9J7U7QmJVZSNJymrt07xBPCJw",
+    "730426": "1on9vONSQVOAwecN9ygkYtL2VKY-29l1kRwwTv18MbVw",
+    "150C07100C": "1C2NnTfLK8ckNdRJ6iBCsc4NQZCKzgn64RHFIEoCsUmU",
+    "727270": "1kY0f7ZH6oqlthYv6BGcHvDQW0m71rjFuzn5JXIDpnus",
+    "59551638": "1lWjHoxmSyzvn2rRY14_7aIf0HTpCjw-kwB9kLTuCJjQ",
+    "96831624": "1q6Jd62dYJ1X2S9l1dvyqI2svmYq4c5HS5ovLUMAIlUM",
+    "164823": "10GxVCEZLLr5909GjGjaUeW8xQ_iDzV3DPLZvoDdjqrs",
+    "103861": "1upvWGWwnRtY80uKqcrUVdG42DzEuWB8I6nYFKVMJWxI",
+    "SKP17077967TA": "1M2uBbiaSvIuV5-aEDkGHUQ_qvgIWyDB-qtnkqOiw_4o",
+    "5512XR0170": "1KIdZS_9HcHmo9fAmLbzlLAUgXEsATBXi46XhoPk8B0I"
   }
 };
