@@ -79,13 +79,20 @@
           Mode Teknisi IPS aktif: <strong id="ips-active-engineer" class="text-white">-</strong>
         </span>
       </div>
-      <div class="flex items-center gap-2">
+      <div class="flex flex-wrap items-center gap-2">
         <button
           id="btn-open-case"
           class="inline-flex items-center gap-1.5 bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-bold px-3.5 py-2 rounded-xl transition shadow-xs"
         >
           <i data-lucide="plus-circle" class="w-4 h-4"></i>
           <span>Input Case</span>
+        </button>
+        <button
+          id="btn-open-part"
+          class="inline-flex items-center gap-1.5 bg-sky-400 hover:bg-sky-300 text-slate-950 text-xs font-bold px-3.5 py-2 rounded-xl transition shadow-xs"
+        >
+          <i data-lucide="cpu" class="w-4 h-4"></i>
+          <span>Input Part</span>
         </button>
         <button
           id="btn-logout-ips"
@@ -223,21 +230,28 @@
         </div>
       </section>
 
-      <!-- Tab Switcher -->
-      <div class="flex bg-white p-1.5 rounded-xl shadow-sm border border-slate-200/90">
+      <!-- Tab Switcher: Service Log | Part | SOP Alat -->
+      <div class="grid grid-cols-3 bg-white p-1.5 rounded-xl shadow-sm border border-slate-200/90 gap-1">
         <button
           id="tab-log"
-          class="flex-1 py-2.5 px-4 rounded-lg text-sm font-semibold flex items-center justify-center gap-2 transition bg-blue-700 text-white shadow-sm"
+          class="py-2.5 px-3 rounded-lg text-xs sm:text-sm font-semibold flex items-center justify-center gap-1.5 transition bg-blue-700 text-white shadow-sm"
         >
-          <i data-lucide="wrench" class="w-4 h-4"></i>
-          <span>Service Log (<span id="count-log">0</span>)</span>
+          <i data-lucide="wrench" class="w-4 h-4 shrink-0"></i>
+          <span class="truncate">Service Log (<span id="count-log">0</span>)</span>
+        </button>
+        <button
+          id="tab-part"
+          class="py-2.5 px-3 rounded-lg text-xs sm:text-sm font-semibold flex items-center justify-center gap-1.5 transition text-slate-600 hover:bg-slate-50"
+        >
+          <i data-lucide="cpu" class="w-4 h-4 shrink-0"></i>
+          <span class="truncate">Part (<span id="count-part">0</span>)</span>
         </button>
         <button
           id="tab-sop"
-          class="flex-1 py-2.5 px-4 rounded-lg text-sm font-semibold flex items-center justify-center gap-2 transition text-slate-600 hover:bg-slate-50"
+          class="py-2.5 px-3 rounded-lg text-xs sm:text-sm font-semibold flex items-center justify-center gap-1.5 transition text-slate-600 hover:bg-slate-50"
         >
-          <i data-lucide="book-open" class="w-4 h-4"></i>
-          <span>SOP Alat</span>
+          <i data-lucide="book-open" class="w-4 h-4 shrink-0"></i>
+          <span class="truncate">SOP Alat</span>
         </button>
       </div>
 
@@ -279,7 +293,41 @@
         <div id="log-list" class="space-y-3.5"></div>
       </section>
 
-      <!-- SECTION 2: SOP ALAT -->
+      <!-- SECTION 2: PART -->
+      <section id="panel-part" class="hidden space-y-4">
+        <div class="bg-white p-3.5 rounded-xl border border-slate-200/90 shadow-sm flex flex-col sm:flex-row gap-3 items-stretch sm:items-center">
+          <div class="relative flex-1">
+            <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+            <input
+              id="part-search-input"
+              type="text"
+              placeholder="Cari nama part, part number, atau keterangan..."
+              class="w-full pl-9 pr-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-600 focus:border-blue-600"
+            />
+          </div>
+          <div class="flex gap-2">
+            <select
+              id="part-filter-status"
+              class="text-sm border border-slate-200 rounded-lg px-3 py-2 bg-white focus:outline-none focus:ring-2 focus:ring-blue-600"
+            >
+              <option value="ALL">Semua Status</option>
+              <option value="Pending">Pending</option>
+              <option value="Dipasang">Dipasang</option>
+            </select>
+            <button
+              id="btn-panel-input-part"
+              class="hidden inline-flex items-center gap-1.5 bg-blue-700 hover:bg-blue-800 text-white text-xs sm:text-sm font-semibold px-3.5 py-2 rounded-lg transition shadow-xs shrink-0"
+            >
+              <i data-lucide="plus" class="w-4 h-4"></i>
+              <span>Tambah Part</span>
+            </button>
+          </div>
+        </div>
+
+        <div id="part-list" class="space-y-3"></div>
+      </section>
+
+      <!-- SECTION 3: SOP ALAT -->
       <section id="panel-sop" class="hidden">
         <div class="bg-white rounded-2xl border border-slate-200/90 shadow-sm p-5 sm:p-6">
           <div class="flex items-center gap-2 pb-4 mb-4 border-b border-slate-100">
@@ -333,7 +381,7 @@
         </div>
 
         <p id="login-error" class="hidden text-xs font-medium text-rose-600 bg-rose-50 border border-rose-200 rounded-lg px-3 py-2">
-          PIN salah. Akses input case hanya untuk teknisi IPS.
+          PIN salah. Akses input hanya untuk teknisi IPS.
         </p>
 
         <button
@@ -471,6 +519,96 @@
     </div>
   </div>
 
+  <!-- Modal Input Part Baru (Tab Part) -->
+  <div id="part-modal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
+    <div class="bg-white rounded-2xl max-w-lg w-full p-6 shadow-xl space-y-4 my-auto">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+        <div>
+          <h3 class="font-bold text-slate-900">Input Data Part</h3>
+          <p id="part-alat-info" class="text-xs text-blue-700 font-semibold mt-0.5">-</p>
+        </div>
+        <button id="btn-close-part" class="text-slate-400 hover:text-slate-600">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <form id="part-form" class="space-y-3.5 text-sm">
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Nama Part</label>
+          <input
+            id="part-nama"
+            type="text"
+            required
+            placeholder="Contoh: Axial Encoder / X-Ray Tube / Cooling Fan..."
+            class="w-full px-3 py-2 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-600"
+          />
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Part Number</label>
+            <input
+              id="part-number"
+              type="text"
+              placeholder="Contoh: 5432109-2"
+              class="w-full font-mono px-3 py-2 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-600"
+            />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Status</label>
+            <select
+              id="part-status"
+              required
+              class="w-full px-3 py-2 border border-slate-300 rounded-xl bg-white focus:outline-none focus:ring-2 focus:ring-blue-600"
+            >
+              <option value="Pending">Pending</option>
+              <option value="Dipasang">Dipasang</option>
+            </select>
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Keterangan (Kondisi)</label>
+          <textarea
+            id="part-keterangan"
+            rows="3"
+            placeholder="Contoh: Part baru / Pengajuan pengadaan / Kondisi baik terpasang..."
+            class="w-full px-3 py-2 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-600"
+          ></textarea>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Tanggal Pasang (Opsional jika masih Pending)</label>
+          <input
+            id="part-tgl-pasang"
+            type="date"
+            class="w-full px-3 py-2 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-600"
+          />
+        </div>
+
+        <p id="part-feedback" class="hidden text-xs rounded-lg px-3 py-2"></p>
+
+        <div class="flex gap-2 pt-1">
+          <button
+            type="button"
+            id="btn-cancel-part"
+            class="px-4 py-2.5 rounded-xl border border-slate-300 text-slate-700 font-semibold hover:bg-slate-50 transition"
+          >
+            Batal
+          </button>
+          <button
+            type="submit"
+            id="btn-submit-part"
+            class="flex-1 bg-blue-700 hover:bg-blue-800 text-white font-semibold py-2.5 rounded-xl transition shadow-sm inline-flex items-center justify-center gap-2"
+          >
+            <i data-lucide="save" class="w-4 h-4"></i>
+            <span>Simpan ke Tab Part</span>
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <!-- Modal Stiker QR Code Alat (Download JPG) -->
   <div id="qr-modal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl max-w-sm w-full p-5 shadow-xl space-y-4">
@@ -484,10 +622,8 @@
         </button>
       </div>
 
-      <!-- Sumber QR tersembunyi untuk diekstrak ke Canvas JPG -->
       <div id="qrcode-source" class="hidden"></div>
 
-      <!-- Preview Stiker JPG -->
       <div id="qr-print-area" class="bg-slate-50 rounded-xl p-2.5 border border-slate-200 flex justify-center">
         <img
           id="qr-jpg-preview"
