@@ -665,7 +665,26 @@ document.addEventListener("DOMContentLoaded", () => {
 
   function buildStickerJpgDataUrl(meta, qrSourceDrawable) {
     const W = 900;
-    const H = 1200;
+    const headerH = 145;
+    const qrSize = 540;
+    const qrX = (W - qrSize) / 2;
+    const qrY = 195;
+
+    const tempCanvas = document.createElement("canvas");
+    const tempCtx = tempCanvas.getContext("2d");
+    const deviceTitle = `${meta.namaAlat || "-"} (${[meta.merk, meta.model].filter(Boolean).join(" ")})`.trim();
+    tempCtx.font = "bold 32px Arial, sans-serif";
+    const titleLines = wrapCanvasText(tempCtx, deviceTitle, W - 120, 2);
+
+    const dividerY = 785;
+    const titleStartY = 838;
+    const lineHeight = 42;
+    const afterTitleY = titleStartY + titleLines.length * lineHeight;
+
+    const idY = afterTitleY + 18;
+    const scanY = idY + 58; // Jarak dari ID/SN ke tulisan Scan QR (bisa diubah sesuai selera)
+    const H = scanY + 55;   // Tinggi stiker otomatis menyesuaikan isi
+
     const canvas = document.createElement("canvas");
     canvas.width = W;
     canvas.height = H;
@@ -674,7 +693,6 @@ document.addEventListener("DOMContentLoaded", () => {
     ctx.fillStyle = "#FFFFFF";
     ctx.fillRect(0, 0, W, H);
 
-    const headerH = 145;
     const grad = ctx.createLinearGradient(0, 0, W, headerH);
     grad.addColorStop(0, "#0B1E3B");
     grad.addColorStop(1, "#163B6B");
@@ -697,10 +715,6 @@ document.addEventListener("DOMContentLoaded", () => {
     ctx.font = "bold 20px Arial, sans-serif";
     ctx.fillText("IDENTITAS & SERVICE LOG PERALATAN MEDIS", W / 2, 108);
 
-    const qrSize = 540;
-    const qrX = (W - qrSize) / 2;
-    const qrY = 205;
-
     ctx.fillStyle = "#FFFFFF";
     ctx.strokeStyle = "#CBD5E1";
     ctx.lineWidth = 3;
@@ -712,28 +726,26 @@ document.addEventListener("DOMContentLoaded", () => {
     ctx.strokeStyle = "#E2E8F0";
     ctx.lineWidth = 3;
     ctx.beginPath();
-    ctx.moveTo(80, 795);
-    ctx.lineTo(W - 80, 795);
+    ctx.moveTo(80, dividerY);
+    ctx.lineTo(W - 80, dividerY);
     ctx.stroke();
 
-    const deviceTitle = `${meta.namaAlat || "-"} (${[meta.merk, meta.model].filter(Boolean).join(" ")})`.trim();
     ctx.fillStyle = "#0F172A";
     ctx.font = "bold 32px Arial, sans-serif";
-    const titleLines = wrapCanvasText(ctx, deviceTitle, W - 120, 2);
-    let textY = 852;
+    let textY = titleStartY;
     titleLines.forEach((line) => {
       ctx.fillText(line, W / 2, textY);
-      textY += 42;
+      textY += lineHeight;
     });
 
     const idText = `ID / SN: ${meta.systemId || "-"}`;
     ctx.fillStyle = "#1D4ED8";
     ctx.font = "bold 30px 'Courier New', monospace";
-    ctx.fillText(idText, W / 2, Math.max(textY + 24, 965));
+    ctx.fillText(idText, W / 2, idY);
 
     ctx.fillStyle = "#64748B";
     ctx.font = "600 19px Arial, sans-serif";
-    ctx.fillText("Scan QR untuk melihat riwayat servis & SOP alat", W / 2, 1135);
+    ctx.fillText("Scan QR untuk melihat riwayat servis & SOP alat", W / 2, scanY);
 
     return canvas.toDataURL("image/jpeg", 0.95);
   }
