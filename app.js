@@ -490,13 +490,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
     document.getElementById("qr-label-nama").textContent = `${meta.namaAlat} (${meta.merk} ${meta.model})`;
     document.getElementById("qr-label-id").textContent = `ID / SN: ${meta.systemId}`;
-    document.getElementById("qr-label-reg").textContent = meta.noRegister
-      ? `NO. REG: ${meta.noRegister}`
-      : meta.ruangan
-      ? `RUANGAN: ${meta.ruangan}`
-      : meta.insertTubeSn
-      ? `SN TUBE: ${meta.insertTubeSn}`
-      : "";
+    document.getElementById("qr-label-reg").textContent = "";
     document.getElementById("qr-url-preview").textContent = targetUrl;
 
     const qrBox = document.getElementById("qrcode-box");
