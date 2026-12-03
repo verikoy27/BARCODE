@@ -48,7 +48,6 @@
       </div>
 
       <div class="flex items-center gap-2 shrink-0">
-        <!-- Status / Tombol Login IPS -->
         <button
           id="btn-ips-auth"
           class="inline-flex items-center gap-1.5 bg-slate-800 hover:bg-slate-700 text-sky-200 border border-slate-600/70 text-xs sm:text-sm font-semibold px-3 py-2 rounded-xl transition"
@@ -70,7 +69,7 @@
 
   <main class="max-w-5xl mx-auto px-4 py-6 space-y-6">
 
-    <!-- Banner Aktif Teknisi IPS (Muncul saat sudah login) -->
+    <!-- Banner Aktif Teknisi IPS -->
     <div id="ips-session-bar" class="hidden bg-emerald-950 text-emerald-100 rounded-2xl px-4 py-3 border border-emerald-700/60 shadow-sm flex flex-wrap items-center justify-between gap-3">
       <div class="flex items-center gap-2.5 text-xs sm:text-sm">
         <span class="inline-flex items-center justify-center w-6 h-6 rounded-full bg-emerald-500/20 text-emerald-300">
@@ -204,7 +203,6 @@
             </div>
           </div>
 
-          <!-- Info Insert Tube -->
           <div id="box-tube" class="hidden bg-blue-50/40 border border-blue-200/70 rounded-xl p-3.5">
             <span class="text-[11px] font-bold uppercase tracking-wider text-blue-800 block mb-2">Informasi Insert Tube</span>
             <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs sm:text-sm">
@@ -225,7 +223,7 @@
         </div>
       </section>
 
-      <!-- Tab Switcher: Service Log vs SOP -->
+      <!-- Tab Switcher -->
       <div class="flex bg-white p-1.5 rounded-xl shadow-sm border border-slate-200/90">
         <button
           id="tab-log"
@@ -245,7 +243,6 @@
 
       <!-- SECTION 1: SERVICE LOG -->
       <section id="panel-log" class="space-y-4">
-        <!-- Filter & Pencarian -->
         <div class="bg-white p-3.5 rounded-xl border border-slate-200/90 shadow-sm flex flex-col sm:flex-row gap-3">
           <div class="relative flex-1">
             <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
@@ -279,7 +276,6 @@
           </div>
         </div>
 
-        <!-- Daftar Timeline Log -->
         <div id="log-list" class="space-y-3.5"></div>
       </section>
 
@@ -350,7 +346,7 @@
     </div>
   </div>
 
-  <!-- Modal Input Case Baru (Khusus IPS) -->
+  <!-- Modal Input Case Baru -->
   <div id="case-modal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
     <div class="bg-white rounded-2xl max-w-lg w-full p-6 shadow-xl space-y-4 my-auto">
       <div class="flex items-center justify-between border-b border-slate-100 pb-3">
@@ -475,33 +471,47 @@
     </div>
   </div>
 
-  <!-- Modal QR Code Alat -->
+  <!-- Modal Stiker QR Code Alat (Download JPG) -->
   <div id="qr-modal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="bg-white rounded-2xl max-w-sm w-full p-6 shadow-xl space-y-4">
-      <div class="flex items-center justify-between">
-        <h3 class="font-bold text-slate-900">Label QR Code Alat</h3>
+    <div class="bg-white rounded-2xl max-w-sm w-full p-5 shadow-xl space-y-4">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+        <div>
+          <h3 class="font-bold text-slate-900 text-base">Stiker QR Code Alat</h3>
+          <p class="text-[11px] text-slate-500">Siap cetak &amp; unduh format JPG</p>
+        </div>
         <button id="btn-close-qr" class="text-slate-400 hover:text-slate-600">
           <i data-lucide="x" class="w-5 h-5"></i>
         </button>
       </div>
 
-      <div id="qr-print-area" class="bg-white border-2 border-slate-900 rounded-xl p-4 text-center space-y-2">
-        <p class="text-[10px] font-bold uppercase tracking-wider text-slate-500">IPS MEDIS - RSUD dr. M. SOEWANDHIE</p>
-        <div id="qrcode-box" class="flex justify-center py-2"></div>
-        <p id="qr-label-nama" class="text-xs font-bold text-slate-900 leading-snug">-</p>
-        <p id="qr-label-id" class="font-mono text-xs font-bold text-blue-700">-</p>
-        <p id="qr-label-reg" class="font-mono text-[10px] text-slate-500">-</p>
+      <!-- Sumber QR tersembunyi untuk diekstrak ke Canvas JPG -->
+      <div id="qrcode-source" class="hidden"></div>
+
+      <!-- Preview Stiker JPG -->
+      <div id="qr-print-area" class="bg-slate-50 rounded-xl p-2.5 border border-slate-200 flex justify-center">
+        <img
+          id="qr-jpg-preview"
+          alt="Preview Stiker QR Alat"
+          class="w-full max-w-[270px] aspect-[3/4] object-contain rounded-lg shadow-sm border border-slate-300 bg-white"
+        />
       </div>
 
-      <p id="qr-url-preview" class="text-[11px] text-slate-500 break-all bg-slate-50 p-2 rounded border border-slate-200"></p>
+      <p id="qr-url-preview" class="text-[11px] text-slate-500 break-all bg-slate-50 px-2.5 py-2 rounded-lg border border-slate-200"></p>
 
-      <div class="flex gap-2">
+      <div class="grid grid-cols-2 gap-2">
+        <button
+          id="btn-download-qr-jpg"
+          class="bg-blue-700 hover:bg-blue-800 text-white text-xs sm:text-sm font-semibold py-2.5 px-3 rounded-xl inline-flex items-center justify-center gap-1.5 shadow-sm transition"
+        >
+          <i data-lucide="download" class="w-4 h-4"></i>
+          <span>Download JPG</span>
+        </button>
         <button
           id="btn-print-qr"
-          class="flex-1 bg-blue-700 hover:bg-blue-800 text-white text-sm font-semibold py-2.5 rounded-xl inline-flex items-center justify-center gap-2 shadow-sm transition"
+          class="bg-slate-800 hover:bg-slate-900 text-white text-xs sm:text-sm font-semibold py-2.5 px-3 rounded-xl inline-flex items-center justify-center gap-1.5 shadow-sm transition"
         >
           <i data-lucide="printer" class="w-4 h-4"></i>
-          <span>Cetak Stiker QR</span>
+          <span>Cetak</span>
         </button>
       </div>
     </div>

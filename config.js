@@ -13,7 +13,6 @@ const CONFIG = {
       "HARY",
       "ALLADIN",
       "AVIN",
-      "HARISHA",
       "FITRI J",
       "LILIK"
     ]
