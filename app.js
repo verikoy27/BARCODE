@@ -21,7 +21,14 @@ document.addEventListener("DOMContentLoaded", () => {
 
   let allLogs = [];
   let currentMeta = null;
+  let currentQrJpgDataUrl = "";
+  let currentQrFilename = "QR_ALAT.jpg";
   let sortNewest = true;
+
+  function setText(id, val) {
+    const el = document.getElementById(id);
+    if (el) el.textContent = val;
+  }
 
   initEngineerDatalist();
   syncIpsSessionUi();
@@ -44,6 +51,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
   function initEngineerDatalist() {
     const listEl = document.getElementById("engineer-datalist");
+    if (!listEl) return;
     const engineers = (CONFIG.IPS_AUTH && CONFIG.IPS_AUTH.ENGINEERS) || [];
     listEl.innerHTML = engineers.map((name) => `<option value="${escapeHtml(name)}"></option>`).join("");
   }
@@ -52,15 +60,14 @@ document.addEventListener("DOMContentLoaded", () => {
     const session = getIpsSession();
     const sessionBar = document.getElementById("ips-session-bar");
     const authLabel = document.getElementById("ips-auth-label");
-    const activeEngineer = document.getElementById("ips-active-engineer");
 
     if (session) {
-      sessionBar.classList.remove("hidden");
-      activeEngineer.textContent = session.engineer;
-      authLabel.textContent = `IPS: ${session.engineer}`;
+      if (sessionBar) sessionBar.classList.remove("hidden");
+      setText("ips-active-engineer", session.engineer);
+      setText("ips-auth-label", `IPS: ${session.engineer}`);
     } else {
-      sessionBar.classList.add("hidden");
-      authLabel.textContent = "Login IPS";
+      if (sessionBar) sessionBar.classList.add("hidden");
+      if (authLabel) authLabel.textContent = "Login IPS";
     }
     lucide.createIcons();
   }
@@ -288,20 +295,22 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   function renderHeaderAndMeta(meta) {
-    document.getElementById("header-rs").textContent = meta.rs;
-    document.getElementById("header-unit").textContent = meta.unit;
-    document.getElementById("alat-nama").textContent = meta.namaAlat;
-    document.getElementById("alat-merk").textContent = meta.merk;
-    document.getElementById("alat-model").textContent = meta.model;
-    document.getElementById("alat-sysid").textContent = meta.systemId;
+    setText("header-rs", meta.rs);
+    setText("header-unit", meta.unit);
+    setText("alat-nama", meta.namaAlat);
+    setText("alat-merk", meta.merk);
+    setText("alat-model", meta.model);
+    setText("alat-sysid", meta.systemId);
     document.title = `${meta.systemId} - ${meta.namaAlat}`;
 
     const badgeRuangan = document.getElementById("badge-ruangan");
-    if (meta.ruangan) {
-      badgeRuangan.classList.remove("hidden");
-      document.getElementById("alat-ruangan").textContent = meta.ruangan;
-    } else {
-      badgeRuangan.classList.add("hidden");
+    if (badgeRuangan) {
+      if (meta.ruangan) {
+        badgeRuangan.classList.remove("hidden");
+        setText("alat-ruangan", meta.ruangan);
+      } else {
+        badgeRuangan.classList.add("hidden");
+      }
     }
 
     toggleField("box-year", "alat-year", meta.year);
@@ -327,21 +336,24 @@ document.addEventListener("DOMContentLoaded", () => {
 
     const hasTube = meta.insertTube || meta.insertTubeModel || meta.insertTubeSn;
     const boxTube = document.getElementById("box-tube");
-    if (hasTube) {
-      boxTube.classList.remove("hidden");
-      document.getElementById("tube-merk").textContent = meta.insertTube || "-";
-      document.getElementById("tube-model").textContent = meta.insertTubeModel || "-";
-      document.getElementById("tube-sn").textContent = meta.insertTubeSn || "-";
-    } else {
-      boxTube.classList.add("hidden");
+    if (boxTube) {
+      if (hasTube) {
+        boxTube.classList.remove("hidden");
+        setText("tube-merk", meta.insertTube || "-");
+        setText("tube-model", meta.insertTubeModel || "-");
+        setText("tube-sn", meta.insertTubeSn || "-");
+      } else {
+        boxTube.classList.add("hidden");
+      }
     }
   }
 
   function toggleField(boxId, textId, value) {
     const box = document.getElementById(boxId);
+    if (!box) return;
     if (value && String(value).trim() !== "") {
       box.classList.remove("hidden");
-      document.getElementById(textId).textContent = value;
+      setText(textId, value);
     } else {
       box.classList.add("hidden");
     }
@@ -349,6 +361,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
   function toggleLink(btnId, url) {
     const btn = document.getElementById(btnId);
+    if (!btn) return;
     if (url && String(url).trim() !== "") {
       btn.href = url;
       btn.classList.remove("hidden");
@@ -359,9 +372,10 @@ document.addEventListener("DOMContentLoaded", () => {
 
   function toggleDocBox(boxId, textId, textVal, btnId, url) {
     const box = document.getElementById(boxId);
+    if (!box) return;
     if (textVal && String(textVal).trim() !== "") {
       box.classList.remove("hidden");
-      document.getElementById(textId).textContent = textVal;
+      setText(textId, textVal);
       toggleLink(btnId, url);
     } else {
       box.classList.add("hidden");
@@ -372,7 +386,7 @@ document.addEventListener("DOMContentLoaded", () => {
     const keyword = document.getElementById("search-input").value.toLowerCase();
     const typeFilter = document.getElementById("filter-type").value;
 
-    document.getElementById("count-log").textContent = allLogs.length;
+    setText("count-log", allLogs.length);
 
     let filtered = allLogs.filter((item) => {
       const t = item.type.toLowerCase();
@@ -488,21 +502,145 @@ document.addEventListener("DOMContentLoaded", () => {
       ? `${baseUrl}?sheet=${encodeURIComponent(querySheet)}`
       : `${baseUrl}?id=${encodeURIComponent(queryId || meta.systemId)}`;
 
-    document.getElementById("qr-label-nama").textContent = `${meta.namaAlat} (${meta.merk} ${meta.model})`;
-    document.getElementById("qr-label-id").textContent = `ID / SN: ${meta.systemId}`;
-    document.getElementById("qr-label-reg").textContent = "";
-    document.getElementById("qr-url-preview").textContent = targetUrl;
+    setText("qr-url-preview", targetUrl);
 
-    const qrBox = document.getElementById("qrcode-box");
-    qrBox.innerHTML = "";
-    new QRCode(qrBox, {
+    const safeCode = String(queryId || meta.systemId || "ALAT").replace(/[^a-zA-Z0-9_-]/g, "_");
+    currentQrFilename = `QR_${safeCode}.jpg`;
+
+    const qrSource = document.getElementById("qrcode-source");
+    if (!qrSource || typeof QRCode === "undefined") return;
+    qrSource.innerHTML = "";
+    new QRCode(qrSource, {
       text: targetUrl,
-      width: 170,
-      height: 170,
+      width: 560,
+      height: 560,
       colorDark: "#0B1E3B",
       colorLight: "#ffffff",
-      correctLevel: QRCode.CorrectLevel.M
+      correctLevel: QRCode.CorrectLevel.H
     });
+
+    setTimeout(() => {
+      const qrCanvas = qrSource.querySelector("canvas");
+      const qrImgEl = qrSource.querySelector("img");
+      const previewImg = document.getElementById("qr-jpg-preview");
+      if (qrCanvas) {
+        currentQrJpgDataUrl = buildStickerJpgDataUrl(meta, qrCanvas);
+        if (previewImg) previewImg.src = currentQrJpgDataUrl;
+      } else if (qrImgEl && qrImgEl.src) {
+        const tempImg = new Image();
+        tempImg.onload = () => {
+          currentQrJpgDataUrl = buildStickerJpgDataUrl(meta, tempImg);
+          if (previewImg) previewImg.src = currentQrJpgDataUrl;
+        };
+        tempImg.src = qrImgEl.src;
+      }
+    }, 60);
+  }
+
+  function buildStickerJpgDataUrl(meta, qrSourceDrawable) {
+    const W = 900;
+    const H = 1200;
+    const canvas = document.createElement("canvas");
+    canvas.width = W;
+    canvas.height = H;
+    const ctx = canvas.getContext("2d");
+
+    ctx.fillStyle = "#FFFFFF";
+    ctx.fillRect(0, 0, W, H);
+
+    const headerH = 145;
+    const grad = ctx.createLinearGradient(0, 0, W, headerH);
+    grad.addColorStop(0, "#0B1E3B");
+    grad.addColorStop(1, "#163B6B");
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, W, headerH);
+
+    ctx.fillStyle = "#2563EB";
+    ctx.fillRect(0, headerH, W, 10);
+
+    ctx.strokeStyle = "#0B1E3B";
+    ctx.lineWidth = 8;
+    ctx.strokeRect(4, 4, W - 8, H - 8);
+
+    ctx.fillStyle = "#FFFFFF";
+    ctx.textAlign = "center";
+    ctx.font = "bold 30px Arial, sans-serif";
+    ctx.fillText("IPS MEDIS - RSUD dr. M. SOEWANDHIE", W / 2, 64);
+
+    ctx.fillStyle = "#93C5FD";
+    ctx.font = "bold 20px Arial, sans-serif";
+    ctx.fillText("IDENTITAS & SERVICE LOG PERALATAN MEDIS", W / 2, 108);
+
+    const qrSize = 540;
+    const qrX = (W - qrSize) / 2;
+    const qrY = 205;
+
+    ctx.fillStyle = "#FFFFFF";
+    ctx.strokeStyle = "#CBD5E1";
+    ctx.lineWidth = 3;
+    ctx.fillRect(qrX - 18, qrY - 18, qrSize + 36, qrSize + 36);
+    ctx.strokeRect(qrX - 18, qrY - 18, qrSize + 36, qrSize + 36);
+
+    ctx.drawImage(qrSourceDrawable, qrX, qrY, qrSize, qrSize);
+
+    ctx.strokeStyle = "#E2E8F0";
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(80, 795);
+    ctx.lineTo(W - 80, 795);
+    ctx.stroke();
+
+    const deviceTitle = `${meta.namaAlat || "-"} (${[meta.merk, meta.model].filter(Boolean).join(" ")})`.trim();
+    ctx.fillStyle = "#0F172A";
+    ctx.font = "bold 32px Arial, sans-serif";
+    const titleLines = wrapCanvasText(ctx, deviceTitle, W - 120, 2);
+    let textY = 852;
+    titleLines.forEach((line) => {
+      ctx.fillText(line, W / 2, textY);
+      textY += 42;
+    });
+
+    const idText = `ID / SN: ${meta.systemId || "-"}`;
+    ctx.fillStyle = "#1D4ED8";
+    ctx.font = "bold 30px 'Courier New', monospace";
+    ctx.fillText(idText, W / 2, Math.max(textY + 24, 965));
+
+    ctx.fillStyle = "#64748B";
+    ctx.font = "600 19px Arial, sans-serif";
+    ctx.fillText("Scan QR untuk melihat riwayat servis & SOP alat", W / 2, 1135);
+
+    return canvas.toDataURL("image/jpeg", 0.95);
+  }
+
+  function wrapCanvasText(ctx, text, maxWidth, maxLines) {
+    const words = String(text || "").split(/\s+/).filter(Boolean);
+    const lines = [];
+    let current = "";
+
+    for (let i = 0; i < words.length; i++) {
+      const test = current ? `${current} ${words[i]}` : words[i];
+      if (ctx.measureText(test).width <= maxWidth) {
+        current = test;
+      } else {
+        if (current) lines.push(current);
+        current = words[i];
+        if (lines.length === maxLines) break;
+      }
+    }
+    if (current && lines.length < maxLines) {
+      lines.push(current);
+    }
+    return lines;
+  }
+
+  function downloadQrJpg() {
+    if (!currentQrJpgDataUrl) return;
+    const link = document.createElement("a");
+    link.href = currentQrJpgDataUrl;
+    link.download = currentQrFilename;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
   }
 
   // Event Filter, Sort & Tabs
@@ -510,7 +648,7 @@ document.addEventListener("DOMContentLoaded", () => {
   document.getElementById("filter-type").addEventListener("change", renderLogs);
   document.getElementById("btn-sort").addEventListener("click", () => {
     sortNewest = !sortNewest;
-    document.getElementById("sort-label").textContent = sortNewest ? "Terbaru" : "Terlama";
+    setText("sort-label", sortNewest ? "Terbaru" : "Terlama");
     renderLogs();
   });
 
@@ -533,13 +671,15 @@ document.addEventListener("DOMContentLoaded", () => {
     panelLog.classList.add("hidden");
   });
 
-  // Event Modal QR
+  // Event Modal QR & Download JPG
   document.getElementById("btn-open-qr").addEventListener("click", () => {
     document.getElementById("qr-modal").classList.remove("hidden");
+    lucide.createIcons();
   });
   document.getElementById("btn-close-qr").addEventListener("click", () => {
     document.getElementById("qr-modal").classList.add("hidden");
   });
+  document.getElementById("btn-download-qr-jpg").addEventListener("click", downloadQrJpg);
   document.getElementById("btn-print-qr").addEventListener("click", () => {
     window.print();
   });
@@ -608,9 +748,12 @@ document.addEventListener("DOMContentLoaded", () => {
     const todayIso = new Date().toISOString().slice(0, 10);
     document.getElementById("case-date").value = todayIso;
     document.getElementById("case-engineer").value = session.engineer;
-    document.getElementById("case-alat-info").textContent = currentMeta
-      ? `${currentMeta.namaAlat} (${currentMeta.merk} ${currentMeta.model}) • ${currentMeta.systemId}`
-      : spreadsheetId;
+    setText(
+      "case-alat-info",
+      currentMeta
+        ? `${currentMeta.namaAlat} (${currentMeta.merk} ${currentMeta.model}) • ${currentMeta.systemId}`
+        : spreadsheetId
+    );
 
     caseModal.classList.remove("hidden");
     lucide.createIcons();
@@ -710,6 +853,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
   function showWarningBanner(msg) {
     const container = document.getElementById("app-content");
+    if (!container) return;
     const banner = document.createElement("div");
     banner.className = "bg-amber-50 border border-amber-200 text-amber-800 text-xs rounded-xl p-3.5";
     banner.textContent = msg;
@@ -719,7 +863,7 @@ document.addEventListener("DOMContentLoaded", () => {
   function showError(msg) {
     document.getElementById("loading-state").classList.add("hidden");
     document.getElementById("error-state").classList.remove("hidden");
-    document.getElementById("error-message").textContent = msg;
+    setText("error-message", msg);
     lucide.createIcons();
   }
 });
